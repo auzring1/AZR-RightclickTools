@@ -10,7 +10,7 @@ namespace Azr.Desktop.Controls;
 /// <summary>Donut chart card: title, wedges with tooltips, total in the centre, legend with counts.</summary>
 public sealed class PieChart : Border
 {
-    private const double Size = 180, Radius = 82, Hole = 88;
+    private const double Size = 150, Radius = 68, Hole = 74;
 
     public PieChart(ChartSpec spec)
     {
@@ -18,7 +18,7 @@ public sealed class PieChart : Border
         SetResourceReference(BorderBrushProperty, "LineBrush");
         BorderThickness = new Thickness(1);
         CornerRadius = new CornerRadius(6);
-        Padding = new Thickness(18);
+        Padding = new Thickness(16, 14, 18, 14);
         Margin = new Thickness(0, 0, 14, 14);
 
         var stack = new StackPanel();
@@ -55,10 +55,10 @@ public sealed class PieChart : Border
         Canvas.SetLeft(hole, c - Hole / 2);
         Canvas.SetTop(hole, c - Hole / 2);
         canvas.Children.Add(hole);
-        var total = new TextBlock { Text = spec.Total.ToString("N0", CultureInfo.CurrentCulture), FontSize = 24, FontWeight = FontWeights.SemiBold, Width = Hole, TextAlignment = TextAlignment.Center };
+        var total = new TextBlock { Text = spec.Total.ToString("N0", CultureInfo.CurrentCulture), FontSize = 20, FontWeight = FontWeights.SemiBold, Width = Hole, TextAlignment = TextAlignment.Center };
         total.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         Canvas.SetLeft(total, c - Hole / 2);
-        Canvas.SetTop(total, c - 16);
+        Canvas.SetTop(total, c - 14);
         canvas.Children.Add(total);
         row.Children.Add(canvas);
 

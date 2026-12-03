@@ -56,7 +56,9 @@
         </Grid>
         <StackPanel x:Name="ActionBar" Orientation="Horizontal" VerticalAlignment="Center"/>
       </DockPanel>
-      <WrapPanel x:Name="ChartHost" DockPanel.Dock="Top" Visibility="Collapsed"/>
+      <ScrollViewer x:Name="ChartScroller" DockPanel.Dock="Top" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="ChartHost" Orientation="Horizontal"/>
+      </ScrollViewer>
       <Grid>
         <DataGrid x:Name="Grid" AutoGeneratingColumn="Grid_AutoGeneratingColumn" SelectionChanged="Grid_SelectionChanged"/>
         <Border x:Name="Overlay" Background="{DynamicResource SurfaceBrush}" Opacity="0.92" Visibility="Collapsed">

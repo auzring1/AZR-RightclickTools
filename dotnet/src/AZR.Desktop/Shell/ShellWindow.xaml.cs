@@ -92,7 +92,7 @@ public partial class ShellWindow : Window
         ChartHost.Children.Clear();
         if (page.Def.Charts is not null && page.Rows is { Count: > 0 })
             foreach (var spec in page.Def.Charts(page.Rows)) ChartHost.Children.Add(new PieChart(spec));
-        ChartHost.Visibility = ChartHost.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ChartScroller.Visibility = ChartHost.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var count = page.Rows?.Count ?? 0;
         EmptyText.Text = page.Error is not null ? $"Could not load {page.Def.Title}.\n{page.Error}" : page.Def.EmptyText ?? "Nothing to show.";
         EmptyText.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;

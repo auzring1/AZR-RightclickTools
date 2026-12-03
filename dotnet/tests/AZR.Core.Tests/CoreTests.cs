@@ -47,6 +47,13 @@ public class LaunchOptionsTests
     public void Parses_demo_flag() => Assert.True(LaunchOptions.Parse(["--page", "laps", "--demo"]).Demo);
 
     [Fact]
+    public void Screenshot_needs_png()
+    {
+        Assert.Equal("a.png", LaunchOptions.Parse(["--screenshot", "a.png"]).Screenshot);
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--screenshot", "a.exe"]));
+    }
+
+    [Fact]
     public void Requires_a_computer_for_device_pages() => Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "rsc"]));
 
     [Fact]

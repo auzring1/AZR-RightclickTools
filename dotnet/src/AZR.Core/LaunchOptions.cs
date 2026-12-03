@@ -6,15 +6,17 @@ public enum AzrPage { Home, Laps, RemoteSoftwareCenter }
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
 /// <c>--page rsc --computer PC01 --server SITE01 --namespace root\sms\site_ABC</c>. Every value is validated.
+/// <c>--screenshot x.png</c> renders the first window to a PNG and exits (CI and docs).
 /// <c>--demo</c> shows sample data with no network access (previews, screenshots, training).
 /// </summary>
-public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false)
+public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false, string? Screenshot = null)
 {
     public static LaunchOptions Parse(IReadOnlyList<string> args)
     {
         var page = AzrPage.Home;
         string? computer = null, server = null, siteCode = null;
         var demo = false;
+        string? shot = null;
         for (var i = 0; i < args.Count; i++)
         {
             var key = args[i].TrimStart('-', '/').ToLowerInvariant();
@@ -27,11 +29,15 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
                 case "namespace": siteCode = Validation.SiteCodeFromNamespace(Next()); break;
                 case "sitecode": siteCode = Validation.SiteCode(Next()); break;
                 case "demo": demo = true; break;
+                case "screenshot":
+                    shot = Next();
+                    if (!shot.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("--screenshot needs a .png path");
+                    break;
                 default: throw new ArgumentException($"Unknown argument '{args[i]}'");
             }
         }
         if (page == AzrPage.RemoteSoftwareCenter && computer is null) throw new ArgumentException("--computer is required for this page.");
-        return new LaunchOptions(page, computer, server, siteCode, demo);
+        return new LaunchOptions(page, computer, server, siteCode, demo, shot);
     }
 
     public static AzrPage ParsePage(string value) => value.ToLowerInvariant() switch

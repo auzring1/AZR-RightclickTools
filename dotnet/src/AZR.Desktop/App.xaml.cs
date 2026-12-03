@@ -33,6 +33,17 @@ public partial class App : Application
             _ => new HomeWindow(options.Demo),
         };
         MainWindow = window;
+        if (options.Screenshot is { } shot)
+        {
+            window.Width = 1280;
+            window.Height = 780;
+            window.ContentRendered += async (_, _) =>
+            {
+                await Task.Delay(2500);
+                Screenshot.Save((FrameworkElement)window.Content, shot);
+                Shutdown(0);
+            };
+        }
         window.Show();
     }
 }
