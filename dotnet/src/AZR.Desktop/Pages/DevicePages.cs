@@ -72,7 +72,7 @@ public static class DevicePages
         [
             new("Quick scan", Risk.Change, demo ? Pretend : (_, ct) => s.DefenderTaskAsync(DefenderTask.QuickScan, ct), NeedsSelection: false),
             new("Full scan", Risk.Change, demo ? Pretend : (_, ct) => s.DefenderTaskAsync(DefenderTask.FullScan, ct), NeedsSelection: false),
-            new("Update signatures", Risk.Change, demo ? Pretend : (_, ct) => s.DefenderTaskAsync(DefenderTask.UpdateSignatures, ct), NeedsSelection: false),
+            new("Update definitions", Risk.Change, demo ? Pretend : (_, ct) => s.DefenderTaskAsync(DefenderTask.UpdateSignatures, ct), NeedsSelection: false),
         ];
         PageDefinition[] pages =
         [
