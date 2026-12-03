@@ -19,6 +19,7 @@ function Get-AZRSettingsSchema {
         UseAdminService             = @{ Type = 'bool'; Default = $false }
         AdminServiceServer          = @{ Type = 'string'; Default = '' }
         AdServer                    = @{ Type = 'string'; Default = '' }
+        Theme                       = @{ Type = 'string'; Allowed = @('Auto', 'Light', 'Dark'); Default = 'Auto' }
     }
 }
 
@@ -41,7 +42,10 @@ function Test-AZRSettingValue {
             if (($Value -isnot [int]) -and ($Value -isnot [long])) { return "'$Key' must be a whole number" }
             if ($Value -lt $s.Min -or $Value -gt $s.Max) { return "'$Key' must be between $($s.Min) and $($s.Max)" }
         }
-        'string' { if ($Value -isnot [string]) { return "'$Key' must be text" } }
+        'string' {
+            if ($Value -isnot [string]) { return "'$Key' must be text" }
+            if ($s.Allowed -and $Value -notin $s.Allowed) { return "'$Key' must be one of: $($s.Allowed -join ', ')" }
+        }
     }
     $null
 }

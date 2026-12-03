@@ -16,6 +16,8 @@ if ($ConsoleDir) {
     Get-ChildItem -Path (Join-Path $ConsoleDir 'XmlStorage\Extensions\Actions') -Recurse -Filter 'AZR-RightClickTools.xml' -ErrorAction SilentlyContinue |
         ForEach-Object { if ($PSCmdlet.ShouldProcess($_.FullName, 'Remove')) { Remove-Item -LiteralPath $_.FullName -Force } }
 }
+$shortcutDir = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'AZR Tools'
+if ((Test-Path -LiteralPath $shortcutDir) -and $PSCmdlet.ShouldProcess($shortcutDir, 'Remove')) { Remove-Item -LiteralPath $shortcutDir -Recurse -Force }
 if ((Test-Path -LiteralPath $InstallDir) -and $PSCmdlet.ShouldProcess($InstallDir, 'Remove')) {
     Remove-Item -LiteralPath $InstallDir -Recurse -Force
 }

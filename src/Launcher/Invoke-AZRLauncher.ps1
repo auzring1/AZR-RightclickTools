@@ -7,7 +7,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$Action,
+    [string]$Action,
+    [ValidateSet('Home', 'Laps')][string]$Page,
     [string]$ComputerName,
     [string]$CollectionId,
     [string]$SiteServer,
@@ -25,6 +26,13 @@ $candidates = @(
 $manifest = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $manifest) { throw 'AZR.RightClickTools module not found next to the launcher.' }
 Import-Module $manifest -Force
+
+if ($Page) {
+    # Dashboard pages need no target; used by the Start Menu shortcut.
+    switch ($Page) { 'Home' { Show-AZRHome } 'Laps' { Show-AZRLapsDashboard } }
+    return
+}
+if (-not $Action) { throw 'Specify -Action <id> (console menu) or -Page Home|Laps.' }
 
 # '##SUB:__Namespace##' resolves to e.g. root\sms\site_ABC
 if (-not $SiteCode -and $Namespace -match 'site_([A-Za-z0-9]{3})$') { $SiteCode = $Matches[1] }

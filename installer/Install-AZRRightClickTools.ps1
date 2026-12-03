@@ -72,6 +72,21 @@ if ($PSCmdlet.ShouldProcess($actionsDir, 'Write console extension XML')) {
     }
     finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
+# Start Menu shortcut for the dashboards home (the console XML mechanism cannot add nodes to the console tree).
+if ($PSCmdlet.ShouldProcess('AZR Tools Start Menu shortcut', 'Create')) {
+    try {
+        $folder = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'AZR Tools'
+        New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        $shell = New-Object -ComObject WScript.Shell
+        $lnk = $shell.CreateShortcut((Join-Path $folder 'AZR Tools.lnk'))
+        $lnk.TargetPath = (Join-Path $PSHOME 'powershell.exe')
+        if (-not (Test-Path -LiteralPath $lnk.TargetPath)) { $lnk.TargetPath = 'powershell.exe' }
+        $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Page Home' -f $launcherPath
+        $lnk.Description = 'AZR Tools dashboards'
+        $lnk.Save()
+    }
+    catch { Write-Warning "Could not create the Start Menu shortcut: $($_.Exception.Message)" }
+}
 # Self-check so a lab run shows immediately whether the install is usable.
 if (-not $WhatIfPreference) {
     try {

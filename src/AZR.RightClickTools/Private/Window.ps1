@@ -1,44 +1,88 @@
 # WPF host: XAML lives here, styling is plain WPF (no third-party UI libraries). Works in Windows PowerShell 5.1
 # and PowerShell 7 on Windows. WPF needs an STA thread; Invoke-AZRSta takes care of that.
 
+function Get-AZRThemeMode {
+    $mode = 'Auto'
+    try { $m = (Get-AZRSettings).Theme; if ($m -in 'Auto', 'Light', 'Dark') { $mode = $m } } catch { Write-Verbose "Theme setting unreadable: $_" }
+    $mode
+}
+
 function Get-AZRWindowXaml {
-    @'
+    <# Shell window: dark header band with the AZR mark, toolbar, left navigation (tabs), data area, status footer. #>
+    $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="1050" Height="640" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="12">
-  <DockPanel Margin="8">
-    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button x:Name="BtnRefresh" Content="Refresh" Margin="4,0,0,0" Padding="10,3"/>
-        <Button x:Name="BtnCsv" Content="Export CSV" Margin="4,0,0,0" Padding="10,3"/>
-        <Button x:Name="BtnJson" Content="Export JSON" Margin="4,0,0,0" Padding="10,3"/>
-        <Button x:Name="BtnCopy" Content="Copy" Margin="4,0,0,0" Padding="10,3"/>
-      </StackPanel>
-      <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-      <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,2"/>
-    </DockPanel>
-    <WrapPanel x:Name="ActionBar" DockPanel.Dock="Top" Margin="0,0,0,6"/>
-    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,6,0,0" Foreground="#555555"/>
-    <TabControl x:Name="Tabs"/>
+        Width="1180" Height="720" MinWidth="720" MinHeight="420" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource BgBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>
+@RESOURCES@
+  </Window.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{StaticResource HeaderBrush}" Padding="20,14">
+      <DockPanel>
+        <ContentControl x:Name="LogoHost" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Center"/>
+        <StackPanel x:Name="HeaderRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="HeaderTitle" Foreground="@HeaderText@" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="HeaderSub" Foreground="@HeaderMuted@" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,7">
+      <DockPanel>
+        <TextBlock x:Name="ErrorText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" Text="0 errors"/>
+        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="BtnRefresh" Content="Refresh" Margin="6,0,0,0"/>
+          <Button x:Name="BtnCsv" Content="Export CSV" Margin="6,0,0,0"/>
+          <Button x:Name="BtnJson" Content="Export JSON" Margin="6,0,0,0"/>
+          <Button x:Name="BtnCopy" Content="Copy" Margin="6,0,0,0"/>
+        </StackPanel>
+        <TextBox x:Name="FilterBox" Width="280" HorizontalAlignment="Left" ToolTip="Filter rows (matches any column)" Margin="0,0,12,0"/>
+        <WrapPanel x:Name="ActionBar" VerticalAlignment="Center"/>
+      </DockPanel>
+    </Border>
+    <TabControl x:Name="Tabs" Style="{StaticResource NavTabControl}"/>
   </DockPanel>
 </Window>
 '@
+    Expand-AZRThemeTokens -Xaml $xaml.Replace('@RESOURCES@', (Get-AZRThemeResourcesXaml)) -Palette (Get-AZRThemePalette -Mode (Get-AZRThemeMode))
 }
 
 function Get-AZRSecretWindowXaml {
-    @'
+    $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="640" SizeToContent="Height" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="12"
-        ResizeMode="CanMinimize" Topmost="True">
-  <StackPanel Margin="12">
-    <TextBlock x:Name="Notice" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="#9a3412"/>
-    <StackPanel x:Name="Items"/>
-    <TextBlock x:Name="StatusText" Margin="0,8,0,0" Foreground="#555555"/>
-    <Button x:Name="BtnClose" Content="Close" HorizontalAlignment="Right" Padding="14,3" Margin="0,8,0,0"/>
+        Width="680" SizeToContent="Height" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
+        ResizeMode="CanMinimize" Topmost="True" Background="{DynamicResource BgBrush}" UseLayoutRounding="True">
+  <Window.Resources>
+@RESOURCES@
+  </Window.Resources>
+  <StackPanel>
+    <Border Background="{StaticResource HeaderBrush}" Padding="20,14">
+      <DockPanel>
+        <ContentControl x:Name="LogoHost" DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HeaderTitle" Foreground="@HeaderText@" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+    </Border>
+    <Border Background="{StaticResource BgBrush}" Padding="20,14">
+      <StackPanel>
+        <Border BorderBrush="{StaticResource WarnBrush}" BorderThickness="3,0,0,0" Background="{StaticResource SurfaceBrush}" Padding="12,8" Margin="0,0,0,14">
+          <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
+        </Border>
+        <StackPanel x:Name="Items"/>
+        <TextBlock x:Name="StatusText" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"/>
+        <Button x:Name="BtnClose" Content="Close" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,12,0,0"/>
+      </StackPanel>
+    </Border>
   </StackPanel>
 </Window>
 '@
+    Expand-AZRThemeTokens -Xaml $xaml.Replace('@RESOURCES@', (Get-AZRThemeResourcesXaml)) -Palette (Get-AZRThemePalette -Mode (Get-AZRThemeMode))
 }
 
 function Invoke-AZRSta {
@@ -91,11 +135,16 @@ function New-AZRWindowObject {
         [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][object[]]$Tab,
         [object[]]$Action = @(),
-        [string[]]$Target = @()
+        [string[]]$Target = @(),
+        [string]$Subtitle
     )
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     $window = [System.Windows.Markup.XamlReader]::Parse((Get-AZRWindowXaml))
     $window.Title = $Title
+    $window.FindName('HeaderTitle').Text = $Title
+    if (-not $Subtitle -and $Target.Count) { $Subtitle = 'Target: ' + ($Target -join ', ') }
+    $window.FindName('HeaderSub').Text = $Subtitle
+    $window.FindName('LogoHost').Content = New-AZRLogo -Size 38
     $state = @{
         Window  = $window
         Tabs    = New-Object System.Collections.Generic.List[object]
@@ -104,10 +153,13 @@ function New-AZRWindowObject {
         Actions = $Action
         Name    = ($Title -replace '[^A-Za-z0-9_\-]', '_')
         ActionButtons = @()
+        Errors  = 0
     }
     $state.TabControl = $window.FindName('Tabs')
     $state.Status = $window.FindName('StatusText')
     $state.Filter = $window.FindName('FilterBox')
+    $state.ErrorText = $window.FindName('ErrorText')
+    $state.TabControl.Style = $window.FindResource($(if (@($Tab).Count -gt 1) { 'NavTabControl' } else { 'SingleTabControl' }))
     $actionBar = $window.FindName('ActionBar')
 
     foreach ($t in $Tab) {
@@ -118,11 +170,19 @@ function New-AZRWindowObject {
         $grid.CanUserAddRows = $false
         $item = New-Object System.Windows.Controls.TabItem
         $item.Header = $t.Name
-        $item.Content = $grid
+        $item.Style = $window.FindResource('NavTabItem')
+        $tabHost = New-Object System.Windows.Controls.DockPanel
+        $chartHost = New-Object System.Windows.Controls.WrapPanel
+        $chartHost.Visibility = 'Collapsed'
+        [System.Windows.Controls.DockPanel]::SetDock($chartHost, 'Top')
+        [void]$tabHost.Children.Add($chartHost)
+        [void]$tabHost.Children.Add($grid)
+        $item.Content = $tabHost
         [void]$state.TabControl.Items.Add($item)
         # Re-create script blocks here so they are bound to this module and runspace.
         $loader = if ($t.Loader) { [scriptblock]::Create($t.Loader.ToString()) } else { $null }
-        $entry = @{ Name = $t.Name; Grid = $grid; Loader = $loader; Loaded = $false; Data = $t.Data }
+        $charts = if ($t.Charts) { [scriptblock]::Create($t.Charts.ToString()) } else { $null }
+        $entry = @{ Name = $t.Name; Grid = $grid; Loader = $loader; Loaded = $false; Data = $t.Data; ChartHost = $chartHost; Charts = $charts }
         $state.Tabs.Add($entry)
         if (-not $t.Loader) { Set-AZRWindowTabData -State $state -Entry $entry -Rows $t.Data }
     }
@@ -131,7 +191,7 @@ function New-AZRWindowObject {
         $btn = New-Object System.Windows.Controls.Button
         $btn.Content = $a.Name
         $btn.Margin = '0,0,6,0'
-        $btn.Padding = '10,3'
+        $btn.Style = $window.FindResource($(if ($a.Risk -eq 'Destructive') { 'DangerButton' } else { 'PrimaryButton' }))
         $btn.Tag = @{ Tab = $a.Tab; Name = $a.Name; Risk = $a.Risk; NeedsSelection = [bool]$a.NeedsSelection; Script = [scriptblock]::Create($a.Script.ToString()) }
         $btn.Add_Click({ param($s, $e) Invoke-AZRWindowAction -State $script:AZRWindowState -Action $s.Tag })
         [void]$actionBar.Children.Add($btn)
@@ -159,6 +219,18 @@ function Set-AZRWindowTabData {
     $view = [System.Windows.Data.CollectionViewSource]::GetDefaultView($safe)
     $view.Filter = [Predicate[object]]{ param($row) Test-AZRRowMatch -Row $row -Text $script:AZRWindowState.Filter.Text }
     $State.Status.Text = '{0}: {1} row(s)' -f $Entry.Name, $safe.Count
+    Update-AZRChartHost -Entry $Entry -Rows @($safe)
+}
+
+function Update-AZRChartHost {
+    <# Renders the tab's optional charts (a script block taking the rows and returning @{ Title; Slices } specs). #>
+    param($Entry, $Rows)
+    if (-not $Entry.Charts) { return }
+    $Entry.ChartHost.Children.Clear()
+    foreach ($spec in @(& $Entry.Charts $Rows)) {
+        if ($spec -and @($spec.Slices).Count) { [void]$Entry.ChartHost.Children.Add((New-AZRPieChart -Title $spec.Title -Slice $spec.Slices)) }
+    }
+    $Entry.ChartHost.Visibility = if ($Entry.ChartHost.Children.Count) { 'Visible' } else { 'Collapsed' }
 }
 
 function Update-AZRActionBar {
@@ -185,7 +257,7 @@ function Update-AZRWindowTab {
     $State.Status.Text = "Loading $($entry.Name)..."
     $State.Window.Cursor = [System.Windows.Input.Cursors]::Wait
     try { Set-AZRWindowTabData -State $State -Entry $entry -Rows (& $entry.Loader) }
-    catch { $State.Status.Text = "Error: $($_.Exception.Message)"; Write-AZRLog -Level Error -Message "Window tab '$($entry.Name)' failed: $($_.Exception.Message)" }
+    catch { $State.Errors++; $State.ErrorText.Text = '{0} error{1}' -f $State.Errors, $(if ($State.Errors -eq 1) { '' } else { 's' }); $State.Status.Text = "Error: $($_.Exception.Message)"; Write-AZRLog -Level Error -Message "Window tab '$($entry.Name)' failed: $($_.Exception.Message)" }
     finally { $State.Window.Cursor = $null }
 }
 
@@ -255,6 +327,8 @@ function New-AZRSecretWindowObject {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     $window = [System.Windows.Markup.XamlReader]::Parse((Get-AZRSecretWindowXaml))
     $window.Title = $Title
+    $window.FindName('HeaderTitle').Text = $Title
+    $window.FindName('LogoHost').Content = New-AZRLogo -Size 34
     $window.FindName('Notice').Text = $Notice
     $panel = $window.FindName('Items')
     $secretState = @{ LastCopied = $null; Seconds = $ClearSeconds; Status = $window.FindName('StatusText'); Timer = $null }
@@ -267,15 +341,13 @@ function New-AZRSecretWindowObject {
         $row.Margin = '0,0,0,8'
         $btn = New-Object System.Windows.Controls.Button
         $btn.Content = 'Copy'
-        $btn.Padding = '10,3'
-        $btn.Margin = '6,0,0,0'
+        $btn.Margin = '8,0,0,0'
         $btn.Tag = $plain
         [System.Windows.Controls.DockPanel]::SetDock($btn, 'Right')
         $box = New-Object System.Windows.Controls.TextBox
         $box.Text = $plain
         $box.IsReadOnly = $true
         $box.FontFamily = 'Consolas'
-        $box.Padding = '4,3'
         [void]$row.Children.Add($btn)
         [void]$row.Children.Add($box)
         [void]$panel.Children.Add($label)
