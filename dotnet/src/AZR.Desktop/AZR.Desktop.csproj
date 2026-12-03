@@ -7,9 +7,13 @@
     <AssemblyName>AZR</AssemblyName>
     <RootNamespace>Azr.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AZR.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\AZR.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AZR.Core\AZR.Core.csproj" />

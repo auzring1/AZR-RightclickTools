@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:Azr.Desktop.Controls"
+        Icon="pack://application:,,,/Assets/AZR.ico"
         Title="AZR Tools" Width="1140" Height="720" MinWidth="720" MinHeight="460" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}" FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
@@ -12,10 +13,10 @@
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
           <TextBlock x:Name="VersionText" Foreground="{StaticResource HeaderMutedBrush}" HorizontalAlignment="Right"/>
         </StackPanel>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="AZR Tools" Foreground="{StaticResource HeaderTextBrush}" FontSize="28" FontWeight="SemiBold"/>
-          <TextBlock Text="Right-click tools, dashboards and remote management for Configuration Manager" Foreground="{StaticResource HeaderMutedBrush}" FontSize="13" Margin="0,3,0,0"/>
-        </StackPanel>
+        <c:AzrWordmark DockPanel.Dock="Left" FontSize="30" VerticalAlignment="Center"/>
+        <Border DockPanel.Dock="Left" Width="1" Background="#3B3670" Margin="24,4,24,4"/>
+        <TextBlock Text="Right-click tools, dashboards and remote management for Configuration Manager" Foreground="{StaticResource HeaderMutedBrush}"
+                   FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"/>
       </DockPanel>
     </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto">

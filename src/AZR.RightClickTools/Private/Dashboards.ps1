@@ -33,7 +33,7 @@ function Get-AZRLapsChartSpec {
     $count = { param($pred) @($Row | Where-Object $pred).Count }
     @(
         @{ Title = 'LAPS password in Active Directory'; Slices = @(
-                @{ Label = 'With LAPS password'; Value = (& $count { $_.Flavor -ne 'None' }); Color = '#0EA5A4' }
+                @{ Label = 'With LAPS password'; Value = (& $count { $_.Flavor -ne 'None' }); Color = '#6366F1' }
                 @{ Label = 'Without LAPS password'; Value = (& $count { $_.Flavor -eq 'None' }); Color = '#EF4444' }) }
         @{ Title = 'Compliance state'; Slices = @(
                 @{ Label = 'Compliant'; Value = (& $count { $_.State -eq 'Compliant' }); Color = '#16A34A' }
@@ -41,7 +41,7 @@ function Get-AZRLapsChartSpec {
                 @{ Label = 'Expires too far out'; Value = (& $count { $_.State -eq 'Expires too far out' }); Color = '#8B5CF6' }
                 @{ Label = 'No LAPS password'; Value = (& $count { $_.State -eq 'No LAPS password' }); Color = '#EF4444' }) }
         @{ Title = 'LAPS flavor'; Slices = @(
-                @{ Label = 'Windows LAPS'; Value = (& $count { $_.Flavor -eq 'Windows LAPS' }); Color = '#0EA5A4' }
+                @{ Label = 'Windows LAPS'; Value = (& $count { $_.Flavor -eq 'Windows LAPS' }); Color = '#6366F1' }
                 @{ Label = 'Legacy LAPS'; Value = (& $count { $_.Flavor -eq 'Legacy LAPS' }); Color = '#3B82F6' }
                 @{ Label = 'None'; Value = (& $count { $_.Flavor -eq 'None' }); Color = '#94A3B8' }) }
     )

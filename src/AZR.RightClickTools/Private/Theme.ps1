@@ -16,17 +16,17 @@ function Get-AZRThemePalette {
         catch { Write-Verbose "Theme detection failed: $_" }
     }
     $shared = @{
-        Accent = '#0EA5A4'; AccentHover = '#0B8E8D'; AccentPressed = '#087372'; AccentText = '#FFFFFF'
-        HeaderBg1 = '#0F172A'; HeaderBg2 = '#1E293B'; HeaderText = '#F8FAFC'; HeaderMuted = '#94A3B8'
+        Accent = '#6D28D9'; AccentHover = '#5B21B6'; AccentPressed = '#4C1D95'; AccentText = '#FFFFFF'
+        HeaderBg1 = '#0B0A1F'; HeaderBg2 = '#1E1B4B'; HeaderText = '#F8FAFC'; HeaderMuted = '#A5B4FC'; Highlight = '#FBBF24'
         Danger = '#DC2626'; Warn = '#D97706'; Good = '#16A34A'
     }
     $light = @{
-        Bg = '#F3F5F8'; Surface = '#FFFFFF'; SurfaceAlt = '#F8FAFC'; Border = '#D8DEE6'; Text = '#0F172A'; TextMuted = '#64748B'
-        Hover = '#E8F6F6'; Selected = '#CDEEEE'; NavBg = '#FFFFFF'; Disabled = '#A7B0BC'
+        Bg = '#F4F4FA'; Surface = '#FFFFFF'; SurfaceAlt = '#F8FAFC'; Border = '#DCDCEA'; Text = '#0F172A'; TextMuted = '#64748B'
+        Hover = '#EEEDFC'; Selected = '#E0DDFB'; NavBg = '#FFFFFF'; Disabled = '#A7B0BC'
     }
     $dark = @{
-        Bg = '#0B1220'; Surface = '#131C2E'; SurfaceAlt = '#18233A'; Border = '#2A3750'; Text = '#E5EAF2'; TextMuted = '#8B9BB4'
-        Hover = '#17314A'; Selected = '#14464B'; NavBg = '#0F1829'; Disabled = '#566178'
+        Bg = '#0B0A1F'; Surface = '#14132E'; SurfaceAlt = '#1A1838'; Border = '#2E2B55'; Text = '#E5EAF2'; TextMuted = '#A1A3C9'
+        Hover = '#221F4A'; Selected = '#2E2668'; NavBg = '#100F27'; Disabled = '#566178'
     }
     $p = @{ Mode = $Mode }
     foreach ($k in $shared.Keys) { $p[$k] = $shared[$k] }
@@ -257,12 +257,21 @@ function Get-AZRThemeResourcesXaml {
 }
 
 function Get-AZRLogoXaml {
-    <# Original AZR mark: a hexagon with a stylised A. Drawn with paths, no image files. #>
+    <# The AZR mark (indigo-to-violet tile, cursor, context menu with the amber row). Drawn with shapes, no image files. #>
     @'
 <Viewbox Width="@Size@" Height="@Size@" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-  <Canvas Width="40" Height="40">
-    <Path Data="M20,2 L36,11 L36,29 L20,38 L4,29 L4,11 Z" Stroke="#2DD4BF" StrokeThickness="2.5" StrokeLineJoin="Round" Fill="#0B1F2A"/>
-    <Path Data="M13,27 L20,12 L27,27 M16,22.5 L24,22.5" Stroke="#F8FAFC" StrokeThickness="2.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+  <Canvas Width="128" Height="128">
+    <Rectangle Width="128" Height="128" RadiusX="30" RadiusY="30">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4338CA" Offset="0"/><GradientStop Color="#7C3AED" Offset="1"/></LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle Canvas.Left="58" Canvas.Top="58" Width="48" Height="46" RadiusX="8" RadiusY="8" Fill="#29FFFFFF" Stroke="#8CFFFFFF" StrokeThickness="2.5"/>
+    <Rectangle Canvas.Left="66" Canvas.Top="67" Width="32" Height="6" RadiusX="3" RadiusY="3" Fill="#B3FFFFFF"/>
+    <Rectangle Canvas.Left="66" Canvas.Top="79" Width="32" Height="6" RadiusX="3" RadiusY="3" Fill="#FBBF24"/>
+    <Rectangle Canvas.Left="66" Canvas.Top="91" Width="22" Height="6" RadiusX="3" RadiusY="3" Fill="#B3FFFFFF"/>
+    <Path Data="M30,24 V80 L44,67 L53,89 L63,85 L54,63 L72,63 Z" Stroke="#312E81" StrokeThickness="7" StrokeLineJoin="Round"/>
+    <Path Data="M30,24 V80 L44,67 L53,89 L63,85 L54,63 L72,63 Z" Fill="White"/>
   </Canvas>
 </Viewbox>
 '@

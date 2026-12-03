@@ -42,7 +42,7 @@ public static class LapsDashboard
         [
             new("LAPS password in Active Directory",
             [
-                new("With LAPS password", Count(r => r.Flavor != "None"), Palette.Teal),
+                new("With LAPS password", Count(r => r.Flavor != "None"), Palette.Indigo),
                 new("Without LAPS password", Count(r => r.Flavor == "None"), Palette.Red),
             ]),
             new("Compliance state",
@@ -54,7 +54,7 @@ public static class LapsDashboard
             ]),
             new("LAPS flavor",
             [
-                new("Windows LAPS", Count(r => r.Flavor == "Windows LAPS"), Palette.Teal),
+                new("Windows LAPS", Count(r => r.Flavor == "Windows LAPS"), Palette.Indigo),
                 new("Legacy LAPS", Count(r => r.Flavor == "Legacy LAPS"), Palette.Blue),
                 new("None", Count(r => r.Flavor == "None"), Palette.Slate),
             ]),
@@ -65,5 +65,5 @@ public static class LapsDashboard
 /// <summary>AZR chart colours (shared by every dashboard).</summary>
 public static class Palette
 {
-    public const string Teal = "#0EA5A4", Green = "#16A34A", Amber = "#F59E0B", Violet = "#8B5CF6", Red = "#EF4444", Blue = "#3B82F6", Slate = "#94A3B8";
+    public const string Indigo = "#6366F1", Green = "#16A34A", Amber = "#F59E0B", Violet = "#A855F7", Red = "#EF4444", Blue = "#3B82F6", Slate = "#94A3B8";
 }

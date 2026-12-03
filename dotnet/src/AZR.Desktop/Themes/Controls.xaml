@@ -6,17 +6,18 @@
   <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-  <SolidColorBrush x:Key="AccentBrush" Color="#0EA5A4"/>
-  <SolidColorBrush x:Key="AccentHoverBrush" Color="#0B8E8D"/>
-  <SolidColorBrush x:Key="AccentPressedBrush" Color="#087372"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#6D28D9"/>
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#5B21B6"/>
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#4C1D95"/>
+  <SolidColorBrush x:Key="HighlightBrush" Color="#FBBF24"/>
   <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
   <SolidColorBrush x:Key="WarnBrush" Color="#D97706"/>
   <SolidColorBrush x:Key="GoodBrush" Color="#16A34A"/>
   <SolidColorBrush x:Key="HeaderTextBrush" Color="#F8FAFC"/>
-  <SolidColorBrush x:Key="HeaderMutedBrush" Color="#94A3B8"/>
+  <SolidColorBrush x:Key="HeaderMutedBrush" Color="#A5B4FC"/>
   <LinearGradientBrush x:Key="HeaderBrush" StartPoint="0,0" EndPoint="1,0">
-    <GradientStop Color="#0F172A" Offset="0"/>
-    <GradientStop Color="#1E293B" Offset="1"/>
+    <GradientStop Color="#0B0A1F" Offset="0"/>
+    <GradientStop Color="#1E1B4B" Offset="1"/>
   </LinearGradientBrush>
 
   <Style TargetType="TextBlock">
