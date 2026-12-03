@@ -33,6 +33,7 @@
             Name = 'Client Tools'
             Actions = @(
                 @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; App = 'rsc'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
+                @{ Id = 'ClientInformation'; Name = 'Client Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:ClientInformation'; App = 'client'; Description = 'Client version, site and management point, last inventory cycles, all client actions, cache contents and components.' }
                 @{ Id = 'ClientHealthCheck';  Name = 'Run Client Health Check';   Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Starts the Configuration Manager Health Evaluation task on the client.' }
                 @{ Id = 'ClientCache';        Name = 'View Client Cache';         Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows cache size, location and cached content.' }
                 @{ Id = 'ClearClientCache';   Name = 'Clear Client Cache';        Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Deletes cached content on the client (it is downloaded again when needed).' }
@@ -66,7 +67,7 @@
                 @{ Id = 'RemoteShell';        Name = 'Remote PowerShell';       Targets = 'Device'; Risk = 'Read'; Description = 'Opens an interactive PowerShell remoting session.' }
                 @{ Id = 'BrowseC';            Name = 'Browse C$';               Targets = 'Device'; Risk = 'Read'; Description = 'Opens the administrative C$ share.' }
                 @{ Id = 'ComputerManagement'; Name = 'Computer Management';     Targets = 'Device'; Risk = 'Read'; Description = 'Opens Computer Management for the device.' }
-                @{ Id = 'SystemInfo';         Name = 'System Information (window)'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:SystemInfo'; Description = 'Software, services, processes, updates, profiles, sessions, local admins, disks and network, with service/process/profile/software actions.' }
+                @{ Id = 'SystemInfo';         Name = 'System Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:SystemInfo'; App = 'sysinfo'; Description = 'Software, services, processes, updates, profiles, sessions, local admins, disks and network, with service/process/profile/software actions.' }
                 @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; Description = 'Deletes the device record from ConfigMgr.' }
             )
         }
@@ -78,7 +79,7 @@
                 @{ Id = 'LapsStatus';           Name = 'LAPS Status';                    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; Description = 'LAPS flavor, account, last change and expiry. No passwords.' }
                 @{ Id = 'LapsPassword';         Name = 'LAPS Password...';               Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; Description = 'Shows the local administrator password. Asks for a reason and is audited.' }
                 @{ Id = 'LapsRotate';           Name = 'Force LAPS Password Rotation';   Targets = 'Device'; Risk = 'Change'; Requires = 'AD'; Description = 'Sets the LAPS expiry to now so the client rotates the password.' }
-                @{ Id = 'WindowsSecurity';      Name = 'Windows Security (window)';      Targets = 'Device'; Risk = 'Read'; Ui = 'Window:WindowsSecurity'; Description = 'Defender, firewall, Device Guard, Secure Boot, TPM and BitLocker state.' }
+                @{ Id = 'WindowsSecurity';      Name = 'Remote Windows Security';      Targets = 'Device'; Risk = 'Read'; Ui = 'Window:WindowsSecurity'; App = 'security'; Description = 'Defender, firewall, Device Guard, Secure Boot, TPM and BitLocker state.' }
                 @{ Id = 'LocalAdmins';          Name = 'Local Administrators';           Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; Description = 'Members of the local Administrators group.' }
                 @{ Id = 'BitLockerCompliance';  Name = 'BitLocker Compliance (live)';    Targets = 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; Description = 'OS volume protection, recovery protector and AD key escrow per member.' }
             )

@@ -47,4 +47,74 @@ public static class DemoData
         }
         return rows.OrderBy(r => r.State).ThenBy(r => r.Name).ToList();
     }
+
+    public static List<InfoRow> SystemOverview() =>
+    [
+        new("Device", "Name", "DEMO-PC01"), new("Device", "Manufacturer", "Contoso Devices"), new("Device", "Model", "ProBook 640 G11"),
+        new("Device", "Serial number", "5CG41207QX"), new("Device", "Signed-in user", @"CONTOSO\jdoe"),
+        new("Windows", "Edition", "Microsoft Windows 11 Enterprise"), new("Windows", "Build", "26100.7171"), new("Windows", "Last boot", "12/1/2026 7:58 AM"),
+        new("Windows", "Uptime", "2d 3h 44m"), new("Hardware", "Processor", "Intel(R) Core(TM) Ultra 7 165U"), new("Hardware", "Memory", "32 GB"),
+        new("Network", "IP address", "10.20.14.87"), new("Network", "MAC address", "3C:52:82:11:9A:0F"),
+    ];
+
+    public static List<DiskRow> Disks() => [new("C:", "Windows", "NTFS", 475.8, 211.4), new("D:", "Data", "NTFS", 931.5, 102.6)];
+
+    public static List<SoftwareRow> Software() =>
+    [
+        new("7-Zip 24.08 (x64)", "24.08", "Igor Pavlov", "native", null),
+        new("Google Chrome", "147.0.7727.56", "Google LLC", "native", "{4E1A0C2B-9A47-3F2E-8C0D-6B3F1E2A9C71}"),
+        new("Microsoft 365 Apps for enterprise", "16.0.18227.20162", "Microsoft Corporation", "native", null),
+        new("Microsoft Visual C++ 2015-2022 Redistributable (x86)", "14.44.35211", "Microsoft Corporation", "x86", "{0A9C1E7B-5D3F-4B2A-8E6C-1F7D9B3A2C05}"),
+        new("Notepad++ (64-bit x64)", "8.7.1", "Notepad++ Team", "native", null),
+    ];
+
+    public static List<ServiceRow> Services() =>
+    [
+        new("BITS", "Background Intelligent Transfer Service", "Running", "Manual", "LocalSystem"),
+        new("CcmExec", "SMS Agent Host", "Running", "Auto", "LocalSystem"),
+        new("Spooler", "Print Spooler", "Stopped", "Disabled", "LocalSystem"),
+        new("WinDefend", "Microsoft Defender Antivirus Service", "Running", "Auto", "LocalSystem"),
+        new("wuauserv", "Windows Update", "Running", "Manual", "LocalSystem"),
+    ];
+
+    public static List<ClientActionRow> ClientActions() => ClientSchedules.All.ToList();
+
+    public static List<InfoRow> ClientOverview() =>
+    [
+        new("Client", "Version", "5.00.9132.1011"), new("Client", "Client ID", "GUID:6B2E1F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B"),
+        new("Client", "Site", "ABC"), new("Client", "Management point", "SCCM01.contoso.com"), new("Client", "Pending restart", "No"),
+        new("Cache", "Location", @"C:\Windows\ccmcache"), new("Cache", "Size", "10,240 MB"), new("Cache", "In use", "3,412 MB"),
+    ];
+
+    public static List<CacheItemRow> CacheItems() =>
+    [
+        new(@"C:\Windows\ccmcache\1", "Content_8c1d1e0f-1d2b-4b7d-9e3c-5a0e9d1f2b3c", "1", 1240.5, 0, new DateTime(2026, 11, 28, 10, 2, 0)),
+        new(@"C:\Windows\ccmcache\2", "Content_0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b", "4", 2048.0, 1, new DateTime(2026, 12, 2, 16, 40, 0)),
+        new(@"C:\Windows\ccmcache\3", "Content_1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f809", "2", 123.9, 0, new DateTime(2026, 11, 14, 8, 15, 0)),
+    ];
+
+    public static List<InfoRow> SecurityOverview() =>
+    [
+        new("Defender", "Antivirus", "On"), new("Defender", "Real-time protection", "On"), new("Defender", "Tamper protection", "On"),
+        new("Defender", "Signatures", "1.441.512.0 (12/3/2026 6:12 AM)"), new("Defender", "Last quick scan", "0 day(s) ago"),
+        new("Firewall", "Domain", "True"), new("Firewall", "Private", "True"), new("Firewall", "Public", "True"),
+        new("Boot", "Firmware", "UEFI"), new("Boot", "Secure Boot", "On"), new("Boot", "TPM", "Present, enabled, version 2.0"),
+        new("Device Guard", "Virtualization-based security", "Running"), new("Device Guard", "Running services", "Credential Guard, Memory integrity (HVCI)"),
+        new("BitLocker", "C:", "On, fully encrypted, XTS-AES 128"),
+    ];
+
+    public static List<BitLockerVolumeRow> BitLockerVolumes() =>
+    [
+        new("C:", "On", "Fully encrypted", 100, "XTS-AES 128", "TPM, Recovery password", true),
+        new("D:", "Off", "Fully decrypted", 0, "None", "", false),
+    ];
+
+    public static List<FirewallProfileRow> FirewallProfiles() =>
+    [
+        new("Domain", "True", "Block", "Allow"), new("Private", "True", "Block", "Allow"), new("Public", "True", "Block", "Allow"),
+    ];
+
+    public static List<SecretItem> Secrets(string kind) => kind == "laps"
+        ? [new("Windows LAPS (AD)", "Account LocalAdmin", new DateTime(2026, 11, 26, 3, 14, 0), new DateTime(2026, 12, 26, 3, 14, 0), "Demo-Only-Not-A-Real-Password-7Q!")]
+        : [new("Active Directory", "Key ID 4F2C9A71-0B3D-4E6F-8A1C-2D3E4F5A6B7C", new DateTime(2026, 3, 9, 14, 2, 0), null, "000000-111111-222222-333333-444444-555555-666666-777777")];
 }

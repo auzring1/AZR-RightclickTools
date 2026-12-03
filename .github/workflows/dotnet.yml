@@ -21,7 +21,11 @@ jobs:
           $runs = @(
             @{ Name = 'home'; Args = @('--page', 'home') },
             @{ Name = 'rsc';  Args = @('--page', 'rsc', '--computer', 'DEMO-PC01') },
-            @{ Name = 'laps'; Args = @('--page', 'laps') }
+            @{ Name = 'laps'; Args = @('--page', 'laps') },
+            @{ Name = 'sysinfo'; Args = @('--page', 'sysinfo', '--computer', 'DEMO-PC01') },
+            @{ Name = 'client'; Args = @('--page', 'client', '--computer', 'DEMO-PC01') },
+            @{ Name = 'security'; Args = @('--page', 'security', '--computer', 'DEMO-PC01') },
+            @{ Name = 'laps-password'; Args = @('--page', 'laps-password', '--computer', 'DEMO-PC01') }
           )
           foreach ($r in $runs) {
             $out = Join-Path (Resolve-Path shots) "$($r.Name).png"

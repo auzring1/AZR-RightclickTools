@@ -138,3 +138,39 @@ function Update-AZRUpdateCompliance {
         }
     }
 }
+
+function Get-AZRClientInformation {
+    <# ConfigMgr client summary: version, client ID, site, management point, cache. One Item/Value row each. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ComputerName, [pscredential]$Credential)
+    $null = Assert-AZRComputerName -ComputerName $ComputerName
+    Invoke-AZRWithCimSession -ComputerName $ComputerName -Credential $Credential -ScriptBlock {
+        param($s)
+        $client = Get-AZRCim -Session $s -Namespace 'root\ccm' -ClassName SMS_Client | Select-Object -First 1
+        if (-not $client) { throw 'The ConfigMgr client is not installed or not running on this device.' }
+        $id = try { (Get-AZRCim -Session $s -Namespace 'root\ccm' -ClassName CCM_Client | Select-Object -First 1).ClientId } catch { $null }
+        $auth = try { Get-AZRCim -Session $s -Namespace 'root\ccm' -ClassName SMS_Authority | Select-Object -First 1 } catch { $null }
+        $cache = try { Get-AZRCim -Session $s -Namespace 'root\ccm\SoftMgmtAgent' -ClassName CacheConfig | Select-Object -First 1 } catch { $null }
+        $rows = [ordered]@{
+            'Client version'   = $client.ClientVersion
+            'Client ID'        = $id
+            'Site'             = $(if ($auth) { ([string]$auth.Name) -replace '^SMS:', '' })
+            'Management point' = $auth.CurrentManagementPoint
+            'Cache location'   = $cache.Location
+            'Cache size (MB)'  = $cache.Size
+        }
+        foreach ($k in $rows.Keys) { [pscustomobject]@{ ComputerName = $ComputerName; Item = $k; Value = $rows[$k] } }
+    }
+}
+
+function Show-AZRClientInformation {
+    <# Client Information window (PowerShell fallback when the AZR desktop app is not installed): summary and cache. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ComputerName)
+    $null = Assert-AZRComputerName -ComputerName $ComputerName
+    $tabs = @(
+        @{ Name = 'Overview'; Loader = [scriptblock]::Create("Get-AZRClientInformation -ComputerName '$ComputerName'") }
+        @{ Name = 'Cache'; Loader = [scriptblock]::Create("Get-AZRClientCache -ComputerName '$ComputerName'") }
+    )
+    Show-AZRWindow -Title "Client Information: $ComputerName" -Tab $tabs -Target @($ComputerName) -Subtitle "ConfigMgr client state and cache of $ComputerName"
+}

@@ -56,7 +56,7 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
             if ($a.App -and ($a.Targets | Where-Object { $_ -ne 'Device' })) { $errors.Add("[$id] App pages support Device targets only.") }
         }
     }

@@ -1,7 +1,7 @@
 namespace Azr.Core;
 
 /// <summary>Pages the desktop app can open.</summary>
-public enum AzrPage { Home, Laps, RemoteSoftwareCenter }
+public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword }
 
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
@@ -36,15 +36,23 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
                 default: throw new ArgumentException($"Unknown argument '{args[i]}'");
             }
         }
-        if (page == AzrPage.RemoteSoftwareCenter && computer is null) throw new ArgumentException("--computer is required for this page.");
+        if (NeedsComputer(page) && computer is null) throw new ArgumentException("--computer is required for this page.");
         return new LaunchOptions(page, computer, server, siteCode, demo, shot);
     }
+
+    /// <summary>Pages that act on one device and need --computer.</summary>
+    public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps);
 
     public static AzrPage ParsePage(string value) => value.ToLowerInvariant() switch
     {
         "home" => AzrPage.Home,
         "laps" => AzrPage.Laps,
         "rsc" or "remotesoftwarecenter" => AzrPage.RemoteSoftwareCenter,
+        "sysinfo" or "systeminfo" => AzrPage.SystemInfo,
+        "client" or "clientinfo" => AzrPage.ClientInfo,
+        "security" or "windowssecurity" => AzrPage.WindowsSecurity,
+        "bitlocker-key" => AzrPage.BitLockerKey,
+        "laps-password" => AzrPage.LapsPassword,
         _ => throw new ArgumentException($"Unknown page '{value}'"),
     };
 }
