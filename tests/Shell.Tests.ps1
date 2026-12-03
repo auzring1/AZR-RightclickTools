@@ -68,8 +68,8 @@ Describe 'Pie chart geometry' {
 
 Describe 'LAPS dashboard data' {
     It 'classifies computers by flavor and expiry' {
-        InModuleScope AZR.RightClickTools -Parameters @{ Now = $script:Now } {
-            param($Now)
+        InModuleScope AZR.RightClickTools {
+            $Now = [datetime]'2026-12-03T12:00:00'
             $mk = { param($n, $w, $l) [pscustomobject]@{ Name = $n; 'msLAPS-PasswordExpirationTime' = $w; 'ms-Mcs-AdmPwdExpirationTime' = $l; DistinguishedName = "CN=$n" } }
             (ConvertTo-AZRLapsRecord -Computer (& $mk 'A' $null $null) -Now $Now).State | Should -Be 'No LAPS password'
             $ok = $Now.AddDays(10).ToFileTime(); $far = $Now.AddDays(90).ToFileTime(); $old = $Now.AddDays(-2).ToFileTime()
