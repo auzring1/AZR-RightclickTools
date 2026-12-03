@@ -1,0 +1,52 @@
+name: dotnet
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build dotnet/AZR.sln -c Release
+      - name: Unit tests
+        run: dotnet test dotnet/tests/AZR.Core.Tests -c Release --no-build
+      - name: Publish AZR.exe (self-contained, win-x64)
+        run: dotnet publish dotnet/src/AZR.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
+      - name: Smoke test and screenshots (demo data)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Path shots -Force | Out-Null
+          $runs = @(
+            @{ Name = 'home';  Args = '--page home --demo' },
+            @{ Name = 'rsc';   Args = '--page rsc --computer DEMO-PC01 --demo' },
+            @{ Name = 'laps';  Args = '--page laps --demo' }
+          )
+          foreach ($r in $runs) {
+            $p = Start-Process -FilePath .\app\AZR.exe -ArgumentList $r.Args -PassThru
+            Start-Sleep -Seconds 8
+            if ($p.HasExited) { throw "AZR.exe $($r.Args) exited early with code $($p.ExitCode)" }
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots\$($r.Name).png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Stop-Process -Id $p.Id -Force
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+      - name: Package release zip (app + PowerShell module + installer)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path pkg -Force | Out-Null
+          Copy-Item app, src, tools, installer, README.md, LICENSE -Destination pkg -Recurse
+          Compress-Archive -Path pkg\* -DestinationPath AZR-Tools.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZR-Tools
+          path: AZR-Tools.zip

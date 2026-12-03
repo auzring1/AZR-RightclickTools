@@ -6,12 +6,17 @@
     The manifest is validated first (schema version, ids, targets, risk, requires, ui, placeholders); a bad
     manifest stops the build with all problems listed.
     Copy the contents of OutputPath into <ConsoleDir>\XmlStorage\Extensions\Actions (the installer does this).
+.PARAMETER AppPath
+    Optional full path of AZR.exe. Actions that declare App = '<page>' open in the desktop app when it is given.
 .PARAMETER LauncherPath
     Full path of Invoke-AZRLauncher.ps1 as it will exist on the admin workstation.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LauncherPath,
+    # Full path of AZR.exe (the C# desktop app) on the admin workstation. When set, actions with an App page in the
+    # manifest open in the app; otherwise they use the PowerShell window.
+    [string]$AppPath,
     [Parameter(Mandatory)][string]$OutputPath,
     [string]$ManifestPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Actions.psd1' }),
     [string]$NodesPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Nodes.psd1' })
@@ -51,6 +56,8 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App -and ($a.Targets | Where-Object { $_ -ne 'Device' })) { $errors.Add("[$id] App pages support Device targets only.") }
         }
     }
     foreach ($name in $Nodes.Keys) {
@@ -66,7 +73,7 @@ function Test-AZRManifestDefinition {
 }
 
 function New-AZRActionXml {
-    param($Manifest, [string]$Target, $Node, [string]$Launcher)
+    param($Manifest, [string]$Target, $Node, [string]$Launcher, [string]$App)
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine('<?xml version="1.0" encoding="utf-8"?>')
     [void]$sb.AppendLine('<ActionDescription Class="Group" DisplayName="' + (ConvertTo-AZRXmlText $Manifest.Menu) + '" MnemonicDisplayName="' + (ConvertTo-AZRXmlText $Manifest.Menu) + '" Description="Free right-click tools">')
@@ -80,12 +87,17 @@ function New-AZRActionXml {
         [void]$sb.AppendLine('      <ActionGroups>')
         foreach ($a in $actions) {
             # -STA: WPF windows (results, system information, secrets) need a single-threaded apartment.
+            $file = 'PowerShell.exe'
             $params = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Action {1} {2} -SiteServer "##SUB:__Server##" -Namespace "##SUB:__Namespace##"' -f $Launcher, $a.Id, $Node.TargetArgs
+            if ($App -and $a.App -and $Target -eq 'Device') {
+                $file = $App
+                $params = '--page {0} --computer "##SUB:Name##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' -f $a.App
+            }
             $name = ConvertTo-AZRXmlText $a.Name
             [void]$sb.AppendLine('        <ActionDescription Class="Executable" DisplayName="' + $name + '" MnemonicDisplayName="' + $name + '" Description="' + (ConvertTo-AZRXmlText $a.Description) + '">')
             [void]$sb.AppendLine('          <ShowOn><string>ContextMenu</string></ShowOn>')
             [void]$sb.AppendLine('          <Executable>')
-            [void]$sb.AppendLine('            <FilePath>PowerShell.exe</FilePath>')
+            [void]$sb.AppendLine('            <FilePath>' + (ConvertTo-AZRXmlText $file) + '</FilePath>')
             [void]$sb.AppendLine('            <Parameters>' + (ConvertTo-AZRXmlText $params) + '</Parameters>')
             [void]$sb.AppendLine('          </Executable>')
             [void]$sb.AppendLine('        </ActionDescription>')
@@ -110,7 +122,7 @@ foreach ($target in $nodes.Keys) {
     if (-not $hasActions) { continue }
     $dir = Join-Path $OutputPath $node.Guid
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
-    $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath
+    $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath -App $AppPath
     [void][xml]$xml   # throws if not well-formed
     [System.IO.File]::WriteAllText((Join-Path $dir 'AZR-RightClickTools.xml'), $xml, (New-Object System.Text.UTF8Encoding($false)))
 }

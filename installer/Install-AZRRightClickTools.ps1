@@ -14,7 +14,9 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string]$InstallDir = (Join-Path $env:ProgramFiles 'AZR-RightClickTools'),
-    [string]$ConsoleDir
+    [string]$ConsoleDir,
+    # Folder holding AZR.exe (from the release zip, or dotnet publish output). Defaults to <repo>\app.
+    [string]$AppSource
 )
 $ErrorActionPreference = 'Stop'
 
@@ -50,6 +52,9 @@ $srcManifest = Join-Path $repoRoot 'src\Actions.psd1'
 $srcNodes    = Join-Path $repoRoot 'src\Nodes.psd1'
 foreach ($p in $srcModule, $srcLauncher, $srcManifest, $srcNodes) { if (-not (Test-Path -LiteralPath $p)) { throw "Missing source: $p" } }
 
+if (-not $AppSource) { $AppSource = Join-Path $repoRoot 'app' }
+$hasApp = Test-Path -LiteralPath (Join-Path $AppSource 'AZR.exe')
+$dstApp = Join-Path $InstallDir 'App'
 $dstModule   = Join-Path $InstallDir 'Module\AZR.RightClickTools'
 $dstLauncher = Join-Path $InstallDir 'Launcher'
 
@@ -59,6 +64,11 @@ if ($PSCmdlet.ShouldProcess($InstallDir, 'Copy module and launcher')) {
     Copy-Item -Path $srcLauncher -Destination $dstLauncher -Force
     Copy-Item -Path $srcManifest -Destination $InstallDir -Force
     Copy-Item -Path $srcNodes -Destination $InstallDir -Force
+    if ($hasApp) {
+        New-Item -ItemType Directory -Path $dstApp -Force | Out-Null
+        Copy-Item -Path (Join-Path $AppSource '*') -Destination $dstApp -Recurse -Force
+    }
+    else { Write-Warning "AZR.exe not found in $AppSource; windows will use the PowerShell versions. Use the release zip, or run: dotnet publish dotnet\src\AZR.Desktop -c Release -r win-x64 --self-contained -o app" }
     Get-ChildItem -Path $InstallDir -Recurse -File | Unblock-File
 }
 
@@ -66,7 +76,7 @@ $launcherPath = Join-Path $dstLauncher 'Invoke-AZRLauncher.ps1'
 if ($PSCmdlet.ShouldProcess($actionsDir, 'Write console extension XML')) {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
-        & (Join-Path $repoRoot 'tools\Build-ConsoleExtension.ps1') -LauncherPath $launcherPath -OutputPath $tmp -ManifestPath $srcManifest -NodesPath $srcNodes
+        & (Join-Path $repoRoot 'tools\Build-ConsoleExtension.ps1') -LauncherPath $launcherPath -AppPath $(if ($hasApp) { Join-Path $dstApp 'AZR.exe' } else { '' }) -OutputPath $tmp -ManifestPath $srcManifest -NodesPath $srcNodes
         New-Item -ItemType Directory -Path $actionsDir -Force | Out-Null
         Copy-Item -Path (Join-Path $tmp '*') -Destination $actionsDir -Recurse -Force
     }
@@ -79,9 +89,14 @@ if ($PSCmdlet.ShouldProcess('AZR Tools Start Menu shortcut', 'Create')) {
         New-Item -ItemType Directory -Path $folder -Force | Out-Null
         $shell = New-Object -ComObject WScript.Shell
         $lnk = $shell.CreateShortcut((Join-Path $folder 'AZR Tools.lnk'))
-        $lnk.TargetPath = (Join-Path $PSHOME 'powershell.exe')
-        if (-not (Test-Path -LiteralPath $lnk.TargetPath)) { $lnk.TargetPath = 'powershell.exe' }
-        $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Page Home' -f $launcherPath
+        if ($hasApp) {
+            $lnk.TargetPath = Join-Path $dstApp 'AZR.exe'
+        }
+        else {
+            $lnk.TargetPath = (Join-Path $PSHOME 'powershell.exe')
+            if (-not (Test-Path -LiteralPath $lnk.TargetPath)) { $lnk.TargetPath = 'powershell.exe' }
+            $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Page Home' -f $launcherPath
+        }
         $lnk.Description = 'AZR Tools dashboards'
         $lnk.Save()
     }

@@ -147,3 +147,19 @@ Describe 'Menu layout' {
         ($m.Groups.Actions.Id) | Should -Contain 'RemoteSoftwareCenter'
     }
 }
+
+Describe 'Desktop app launch from the console menu' {
+    It 'points App actions at AZR.exe on the device node only when an app path is given' {
+        $out1 = Join-Path $TestDrive 'withApp'
+        $out2 = Join-Path $TestDrive 'noApp'
+        $tool = Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1'
+        & $tool -LauncherPath 'C:\AZR\Launcher\Invoke-AZRLauncher.ps1' -AppPath 'C:\AZR\App\AZR.exe' -OutputPath $out1
+        & $tool -LauncherPath 'C:\AZR\Launcher\Invoke-AZRLauncher.ps1' -OutputPath $out2
+        $dev = [xml](Get-Content -Raw (Join-Path $out1 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml'))
+        $rsc = $dev.SelectNodes('//ActionDescription[@DisplayName="Remote Software Center"]') | Select-Object -First 1
+        $rsc.Executable.FilePath | Should -Be 'C:\AZR\App\AZR.exe'
+        $rsc.Executable.Parameters | Should -Match '^--page rsc --computer "##SUB:Name##"'
+        $plain = [xml](Get-Content -Raw (Join-Path $out2 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml'))
+        ($plain.SelectNodes('//ActionDescription[@DisplayName="Remote Software Center"]') | Select-Object -First 1).Executable.FilePath | Should -Be 'PowerShell.exe'
+    }
+}

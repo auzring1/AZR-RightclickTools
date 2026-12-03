@@ -220,10 +220,18 @@ Suggested first slice for review: **M1 + M2 + M3**.
 
 Capability list from the supplied feature overview PDF, cross-checked against public pages: the vendor's Right Click Tools page and documentation menu (<https://www.recastsoftware.com/right-click-tools/>, <https://docs.recastsoftware.com/help/right-click-tools>, remote file explorer page). The documentation indicates remote tools work best with the vendor agent and does not publish protocol/port detail, so mechanisms above are our own design based on Microsoft documentation (ConfigMgr client SDK/SMS Provider reference, AdminService, Microsoft Graph, Windows LAPS, UWF/Assigned Access WMI providers). Items marked "verify" in this plan, especially Graph endpoints and client class details, should be confirmed against current Microsoft docs and a lab before implementation.
 
-## 10. Status update (M4 UI rebuild)
+## 10. Status update (December 2026)
 
-Direction change: the original plan excluded any server or agent. A companion service is now allowed when a feature needs it (remote tools without direct connectivity, web dashboards, scheduling, central audit). The PowerShell module stays the engine; the UI layer was rebuilt.
+**Scope decision (Austin, 2026-12-03):** the target is the feature set of a commercial toolkit's *standalone* edition. There will be **no server and no agent**. Out of scope: web dashboards (ConfigMgr already has reporting), dashboard trends, role-based permissions, a central audit log, untrusted-domain support, and fast-channel or CMG routing. In scope: user, device and collection tools, Remote Windows Security, Remote Software Center, Intune and Entra tools, console dashboards, Kiosk Manager and workflow automation. The local JSON-lines audit file stays.
 
-Done in this milestone: AZR theme (light/dark), new window shell with left navigation and charts, five-group menu (Client Actions, Client Tools, Console Tools, Security Tools, Remote Tools), Remote Software Center, LAPS dashboard, dashboards home with Start Menu shortcut.
+**C# rewrite:** the UI moves to a compiled .NET 10 WPF app (`dotnet/`, `AZR.exe`). `AZR.Core` holds platform-neutral logic with xUnit tests, and `AZR.Desktop` holds the themed windows. The PowerShell module stays the engine for the remaining actions until each one is ported. Actions with `App = '<page>'` in `Actions.psd1` open in `AZR.exe` when it is installed.
 
-Next, in order: (1) Remote File Explorer, Registry and Event Viewer windows; (2) remaining dashboards (BitLocker, SUDS, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit); (3) Patching catalog and compliance views (winget-based); (4) user, application and DP nodes once their GUIDs are verified in a lab; (5) AZR server and agent for routes, audit, scheduling and web dashboards; (6) Builder/Runner and Kiosk Manager.
+Done: AZR theme (light and dark), window shell (left navigation, search, actions, charts, CSV and copy, error list), themed confirmations (typed confirmation for destructive actions), Remote Software Center, LAPS dashboard, home page, `--demo` mode, and a Windows CI build that takes screenshots and packages a release zip.
+
+Next, in order:
+1. Port the rest of the device windows to C#: System Information, Client Information, Remote Windows Security, BitLocker/LAPS secret viewer.
+2. Remote File Explorer, Registry and Event Viewer.
+3. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
+4. User, application and distribution point menus, once their node GUIDs are verified.
+5. Intune, Entra and Autopilot tools.
+6. Kiosk Manager, then a Builder/Runner for workflows.

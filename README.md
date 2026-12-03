@@ -16,11 +16,13 @@ Right-click a **device** or a **device collection** and use the **AZR Tools** me
 | Security Tools | BitLocker details and recovery key (AD / Entra ID), LAPS status/password/rotation, **Windows Security window**, local administrators, BitLocker compliance |
 | Remote Tools | Services, recent System errors (remote file explorer, registry and event viewer windows are planned) |
 
+**Desktop app.** The new UI is a compiled .NET 10 WPF app, `AZR.exe` (source in `dotnet/`). Download the `AZR-Tools` zip from the latest CI run, extract it and run `installer\Install-AZRRightClickTools.ps1`; it installs the app, and menu items that have an app page (Remote Software Center today) open in it. Run `AZR.exe --demo` to preview the windows with sample data. Without the app, the PowerShell windows are used.
+
 **Look and feel.** Every window uses the AZR theme: dark header band, left navigation, flat tables, light or dark following Windows (set `"Theme": "Light"` or `"Dark"` in settings to force one). **Dashboards:** run the *AZR Tools* shortcut in the Start Menu (or `Invoke-AZRLauncher.ps1 -Page Home`) for the home page; the **LAPS Dashboard** shows three charts above the computer list. The console's XML extension mechanism cannot add nodes to the console tree, so dashboards open as their own windows.
 
 Every result window can be filtered and exported (CSV, JSON, clipboard). Secrets (recovery keys, LAPS passwords) are shown only in a dedicated window, are never logged or exported, and every reveal asks for a reason and is written to the audit log. The roadmap for what comes next is in [docs/ROADMAP-FULL.md](docs/ROADMAP-FULL.md); what is verified versus lab-only is in [docs/LAB-TESTS.md](docs/LAB-TESTS.md).
 
-**Out of scope by design:** no agent, no management server, no role enforcement (anyone who can run the tool can do what their own Windows/ConfigMgr rights allow), no commercial support.
+**Out of scope by design:** no agent, no management server, no web dashboards or trends, no role enforcement (anyone who can run the tool can do what their own Windows/ConfigMgr rights allow), no commercial support.
 
 ## Architecture
 

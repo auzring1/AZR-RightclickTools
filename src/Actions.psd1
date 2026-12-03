@@ -5,6 +5,7 @@
 #   Confirm     Auto (default) | None  - None skips the single-device Yes/No prompt for harmless Change actions
 #   Requires    optional: AD, Graph, AdminSvc, ConfigMgrModule, SmsProvider (prerequisites shown in the docs and errors)
 #   Ui          optional: None | Grid | Window:<name>
+#   App         optional: page of the C# desktop app (AZR.exe) that replaces the PowerShell window when the app is installed
 @{
     SchemaVersion = 2
     Menu = 'AZR Tools'
@@ -31,7 +32,7 @@
         @{
             Name = 'Client Tools'
             Actions = @(
-                @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
+                @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; App = 'rsc'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
                 @{ Id = 'ClientHealthCheck';  Name = 'Run Client Health Check';   Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Starts the Configuration Manager Health Evaluation task on the client.' }
                 @{ Id = 'ClientCache';        Name = 'View Client Cache';         Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows cache size, location and cached content.' }
                 @{ Id = 'ClearClientCache';   Name = 'Clear Client Cache';        Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Deletes cached content on the client (it is downloaded again when needed).' }

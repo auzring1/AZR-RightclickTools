@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- AZR Dark palette. Shared accent and header colours live in Controls.xaml. -->
+  <SolidColorBrush x:Key="BgBrush" Color="#0B1220"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#131C2E"/>
+  <SolidColorBrush x:Key="SurfaceAltBrush" Color="#18233A"/>
+  <SolidColorBrush x:Key="LineBrush" Color="#2A3750"/>
+  <SolidColorBrush x:Key="TextBrush" Color="#E5EAF2"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#8B9BB4"/>
+  <SolidColorBrush x:Key="HoverBrush" Color="#17314A"/>
+  <SolidColorBrush x:Key="SelectedBrush" Color="#14464B"/>
+  <SolidColorBrush x:Key="NavBrush" Color="#0F1829"/>
+  <SolidColorBrush x:Key="DisabledBrush" Color="#566178"/>
+</ResourceDictionary>

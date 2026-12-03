@@ -1,2 +1,6 @@
 testResults.xml
 *.log
+bin/
+obj/
+/app/
+/artifacts/
