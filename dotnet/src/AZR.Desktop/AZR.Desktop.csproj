@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The AZR desktop app (AZR.exe): themed WPF windows launched from the ConfigMgr console menu or the Start Menu. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AZR</AssemblyName>
+    <RootNamespace>Azr.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AZR.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\AZR.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AZR.Core\AZR.Core.csproj" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

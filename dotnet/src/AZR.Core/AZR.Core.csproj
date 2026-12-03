@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-neutral logic: models, validation, state mapping, chart geometry, dashboard shaping. Unit-tested on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Azr.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -15,17 +15,18 @@ function Show-AZRWindow {
         [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][object[]]$Tab,
         [object[]]$Action = @(),
-        [string[]]$Target = @()
+        [string[]]$Target = @(),
+        [string]$Subtitle = ''
     )
     if (-not (Test-AZRWindows)) { throw 'The WPF window host requires Windows.' }
-    Invoke-AZRSta -ArgumentList @($Title, $Tab, $Action, $Target) -ScriptBlock {
-        param($Title, $Tab, $Action, $Target)
+    Invoke-AZRSta -ArgumentList @($Title, $Tab, $Action, $Target, $Subtitle) -ScriptBlock {
+        param($Title, $Tab, $Action, $Target, $Subtitle)
         # Run inside the module so private helpers are visible, also when this is a fresh STA runspace.
         & (Get-Module AZR.RightClickTools) {
-            param($Title, $Tab, $Action, $Target)
-            $w = New-AZRWindowObject -Title $Title -Tab $Tab -Action $Action -Target $Target
+            param($Title, $Tab, $Action, $Target, $Subtitle)
+            $w = New-AZRWindowObject -Title $Title -Tab $Tab -Action $Action -Target $Target -Subtitle $Subtitle
             [void]$w.Window.ShowDialog()
-        } $Title $Tab $Action $Target
+        } $Title $Tab $Action $Target $Subtitle
     }
 }
 

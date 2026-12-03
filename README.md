@@ -10,17 +10,19 @@ Right-click a **device** or a **device collection** and use the **AZR Tools** me
 
 | Group | Actions |
 |---|---|
-| Client Actions | Machine/User policy, Hardware & Software inventory, Discovery, Software Updates scan/evaluation, Application evaluation, File collection, Software metering usage, Windows Installer source list, Send unsent state messages, Baseline evaluation, Refresh update compliance |
-| Client Tools | Client health check, view/clear/resize client cache, restart/stop CcmExec, repair client, uninstall client |
-| Power and Messages | Wake-on-LAN (MAC from ConfigMgr), restart/shut down with 60 s warning, cancel pending shutdown, gpupdate, send message to user |
-| Collections and Status | Show a device's collections, add/remove device to a collection, status messages (last 24 h), collection health summary, export members to CSV, delete device from ConfigMgr |
-| Remote Tools | Ping + WinRM test, RDP, Remote PowerShell, C$, client logs, services, recent System errors, Computer Management, **System Information window** (software, services, processes, updates, profiles, sessions, local admins, disks, network, with service/process/profile/MSI-uninstall actions) |
-| Security | BitLocker details, **BitLocker recovery key** (AD / Entra ID), LAPS status, **LAPS password** (Windows LAPS, legacy LAPS, Entra ID), force LAPS rotation, **Windows Security window** (Defender, exclusions, firewall, Device Guard/VBS, Secure Boot, TPM, BitLocker), local administrators report, live BitLocker compliance for a collection |
-| Device Info | Logged-on user, last boot / uptime, OS, model, serial, IP/MAC, free disk, client version, pending reboot, BitLocker |
+| Client Actions | All ConfigMgr client cycles: machine/user policy, hardware and software inventory, discovery, software updates scan/evaluation, application evaluation, file collection, metering, installer source list, state messages, compliance evaluation |
+| Client Tools | **Remote Software Center** (applications, updates, packages and task sequences, compliance), client health check, view/clear/resize cache, restart/stop CcmExec, repair/uninstall client, show/add/remove collections, status messages, collection summary, export members, client logs |
+| Console Tools | Wake-on-LAN, restart/shut down, cancel pending shutdown, gpupdate, send message, ping/WinRM test, RDP, remote PowerShell, C$, Computer Management, **System Information window**, live device info, delete device from ConfigMgr |
+| Security Tools | BitLocker details and recovery key (AD / Entra ID), LAPS status/password/rotation, **Windows Security window**, local administrators, BitLocker compliance |
+| Remote Tools | Services, recent System errors (remote file explorer, registry and event viewer windows are planned) |
+
+**Desktop app.** The new UI is a compiled .NET 10 WPF app, `AZR.exe` (source in `dotnet/`). Download the `AZR-Tools` zip from the latest CI run, extract it and run `installer\Install-AZRRightClickTools.ps1`; it installs the app, and menu items that have an app page (Remote Software Center today) open in it. Run `AZR.exe --demo` to preview the windows with sample data. Without the app, the PowerShell windows are used.
+
+**Look and feel.** Every window uses the AZR theme: dark header band, left navigation, flat tables, light or dark following Windows (set `"Theme": "Light"` or `"Dark"` in settings to force one). **Dashboards:** run the *AZR Tools* shortcut in the Start Menu (or `Invoke-AZRLauncher.ps1 -Page Home`) for the home page; the **LAPS Dashboard** shows three charts above the computer list. The console's XML extension mechanism cannot add nodes to the console tree, so dashboards open as their own windows.
 
 Every result window can be filtered and exported (CSV, JSON, clipboard). Secrets (recovery keys, LAPS passwords) are shown only in a dedicated window, are never logged or exported, and every reveal asks for a reason and is written to the audit log. The roadmap for what comes next is in [docs/ROADMAP-FULL.md](docs/ROADMAP-FULL.md); what is verified versus lab-only is in [docs/LAB-TESTS.md](docs/LAB-TESTS.md).
 
-**Out of scope by design:** no agent, no management server, no role enforcement (anyone who can run the tool can do what their own Windows/ConfigMgr rights allow), no commercial support.
+**Out of scope by design:** no agent, no management server, no web dashboards or trends, no role enforcement (anyone who can run the tool can do what their own Windows/ConfigMgr rights allow), no commercial support.
 
 ## Architecture
 

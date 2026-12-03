@@ -1,0 +1,46 @@
+name: dotnet
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build dotnet/AZR.sln -c Release
+      - name: Unit tests
+        run: dotnet test dotnet/tests/AZR.Core.Tests -c Release --no-build
+      - name: Publish AZR.exe (self-contained, win-x64)
+        run: dotnet publish dotnet/src/AZR.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
+      - name: Smoke test and screenshots (demo data)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path shots -Force | Out-Null
+          $runs = @(
+            @{ Name = 'home'; Args = @('--page', 'home') },
+            @{ Name = 'rsc';  Args = @('--page', 'rsc', '--computer', 'DEMO-PC01') },
+            @{ Name = 'laps'; Args = @('--page', 'laps') }
+          )
+          foreach ($r in $runs) {
+            $out = Join-Path (Resolve-Path shots) "$($r.Name).png"
+            $p = Start-Process -FilePath .\app\AZR.exe -ArgumentList ($r.Args + @('--demo', '--screenshot', $out)) -PassThru
+            if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw "AZR.exe $($r.Name) did not finish" }
+            if ($p.ExitCode -ne 0) { throw "AZR.exe $($r.Name) exited with $($p.ExitCode)" }
+            if (-not (Test-Path $out)) { throw "No screenshot for $($r.Name)" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+      - name: Package release zip (app + PowerShell module + installer)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path pkg -Force | Out-Null
+          Copy-Item app, src, tools, installer, README.md, LICENSE -Destination pkg -Recurse
+          Compress-Archive -Path pkg\* -DestinationPath AZR-Tools.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZR-Tools
+          path: AZR-Tools.zip

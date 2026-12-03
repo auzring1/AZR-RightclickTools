@@ -5,6 +5,7 @@
 #   Confirm     Auto (default) | None  - None skips the single-device Yes/No prompt for harmless Change actions
 #   Requires    optional: AD, Graph, AdminSvc, ConfigMgrModule, SmsProvider (prerequisites shown in the docs and errors)
 #   Ui          optional: None | Grid | Window:<name>
+#   App         optional: page of the C# desktop app (AZR.exe) that replaces the PowerShell window when the app is installed
 @{
     SchemaVersion = 2
     Menu = 'AZR Tools'
@@ -31,6 +32,7 @@
         @{
             Name = 'Client Tools'
             Actions = @(
+                @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; App = 'rsc'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
                 @{ Id = 'ClientHealthCheck';  Name = 'Run Client Health Check';   Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Starts the Configuration Manager Health Evaluation task on the client.' }
                 @{ Id = 'ClientCache';        Name = 'View Client Cache';         Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows cache size, location and cached content.' }
                 @{ Id = 'ClearClientCache';   Name = 'Clear Client Cache';        Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Deletes cached content on the client (it is downloaded again when needed).' }
@@ -39,10 +41,17 @@
                 @{ Id = 'StopCcmExec';        Name = 'Stop ConfigMgr Client Service'; Targets = 'Device'; Risk = 'Change'; Description = 'Stops the CcmExec service (stops all client activity until it is started again).' }
                 @{ Id = 'RepairClient';       Name = 'Repair ConfigMgr Client';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Starts a client repair.' }
                 @{ Id = 'UninstallClient';    Name = 'Uninstall ConfigMgr Client'; Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Uninstalls the client; the device stops being managed until it is reinstalled.' }
+                @{ Id = 'ShowCollections';       Name = 'Show Collections of Device'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Lists the collections the device is a member of.' }
+                @{ Id = 'AddToCollection';       Name = 'Add to Collection...';       Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Adds the device to a device collection with a direct rule.' }
+                @{ Id = 'RemoveFromCollection';  Name = 'Remove from Collection...';  Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Removes the device direct membership rule from a collection.' }
+                @{ Id = 'StatusMessages';        Name = 'Status Messages (last 24 h)'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Shows recent status messages for the device.' }
+                @{ Id = 'CollectionSummary';     Name = 'Collection Health Summary';  Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Members, clients, active clients and last membership change.' }
+                @{ Id = 'ExportMembers';         Name = 'Export Members to CSV';      Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Description = 'Writes the member list to a CSV file.' }
+                @{ Id = 'ClientLogs';         Name = 'Open ConfigMgr Client Logs'; Targets = 'Device'; Risk = 'Read'; Description = 'Opens C:\Windows\CCM\Logs.' }
             )
         }
         @{
-            Name = 'Power and Messages'
+            Name = 'Console Tools'
             Actions = @(
                 @{ Id = 'WakeOnLan';       Name = 'Wake-on-LAN';              Targets = 'Device', 'Collection'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Sends a magic packet using the MAC address stored in ConfigMgr.' }
                 @{ Id = 'Restart';         Name = 'Restart (60 s warning)';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Restarts the computer after a 60 second warning.' }
@@ -50,37 +59,19 @@
                 @{ Id = 'AbortShutdown';   Name = 'Cancel Pending Restart/Shutdown'; Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; Description = 'Cancels a delayed restart or shutdown.' }
                 @{ Id = 'GpUpdate';        Name = 'Group Policy Update';      Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; Description = 'Runs gpupdate /force.' }
                 @{ Id = 'SendNotification'; Name = 'Send Message to User...'; Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Shows a message to the logged-on users.' }
-            )
-        }
-        @{
-            Name = 'Collections and Status'
-            Actions = @(
-                @{ Id = 'ShowCollections';       Name = 'Show Collections of Device'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Lists the collections the device is a member of.' }
-                @{ Id = 'AddToCollection';       Name = 'Add to Collection...';       Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Adds the device to a device collection with a direct rule.' }
-                @{ Id = 'RemoveFromCollection';  Name = 'Remove from Collection...';  Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Removes the device direct membership rule from a collection.' }
-                @{ Id = 'StatusMessages';        Name = 'Status Messages (last 24 h)'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Shows recent status messages for the device.' }
-                @{ Id = 'CollectionSummary';     Name = 'Collection Health Summary';  Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Members, clients, active clients and last membership change.' }
-                @{ Id = 'ExportMembers';         Name = 'Export Members to CSV';      Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Description = 'Writes the member list to a CSV file.' }
-                @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; Description = 'Deletes the device record from ConfigMgr.' }
-            )
-        }
-        @{
-            Name = 'Remote Tools'
-            Actions = @(
+                @{ Id = 'DeviceInfo'; Name = 'Live Device Info'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Logged-on user, last boot, IP, disk, client version, pending reboot, BitLocker.' }
                 @{ Id = 'Ping';               Name = 'Ping / WinRM Test';       Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; Description = 'Checks ping and WinRM reachability.' }
                 @{ Id = 'Rdp';                Name = 'Remote Desktop (RDP)';    Targets = 'Device'; Risk = 'Read'; Description = 'Opens an RDP session.' }
                 @{ Id = 'RdpAdmin';           Name = 'Remote Desktop (Admin Console)'; Targets = 'Device'; Risk = 'Read'; Description = 'Opens an RDP admin session.' }
                 @{ Id = 'RemoteShell';        Name = 'Remote PowerShell';       Targets = 'Device'; Risk = 'Read'; Description = 'Opens an interactive PowerShell remoting session.' }
                 @{ Id = 'BrowseC';            Name = 'Browse C$';               Targets = 'Device'; Risk = 'Read'; Description = 'Opens the administrative C$ share.' }
-                @{ Id = 'ClientLogs';         Name = 'Open ConfigMgr Client Logs'; Targets = 'Device'; Risk = 'Read'; Description = 'Opens C:\Windows\CCM\Logs.' }
-                @{ Id = 'Services';           Name = 'View Services';           Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Lists services in a grid.' }
-                @{ Id = 'EventLog';           Name = 'View Recent System Errors'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows recent critical/error/warning System events.' }
                 @{ Id = 'ComputerManagement'; Name = 'Computer Management';     Targets = 'Device'; Risk = 'Read'; Description = 'Opens Computer Management for the device.' }
                 @{ Id = 'SystemInfo';         Name = 'System Information (window)'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:SystemInfo'; Description = 'Software, services, processes, updates, profiles, sessions, local admins, disks and network, with service/process/profile/software actions.' }
+                @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; Description = 'Deletes the device record from ConfigMgr.' }
             )
         }
         @{
-            Name = 'Security'
+            Name = 'Security Tools'
             Actions = @(
                 @{ Id = 'BitLockerDetail';      Name = 'BitLocker Details';              Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Volumes, protection state, encryption method and protector types.' }
                 @{ Id = 'BitLockerRecoveryKey'; Name = 'BitLocker Recovery Key...';      Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; Description = 'Looks up recovery keys in Active Directory and Entra ID. Asks for a reason and is audited.' }
@@ -93,9 +84,10 @@
             )
         }
         @{
-            Name = 'Device Info'
+            Name = 'Remote Tools'
             Actions = @(
-                @{ Id = 'DeviceInfo'; Name = 'Live Device Info'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Logged-on user, last boot, IP, disk, client version, pending reboot, BitLocker.' }
+                @{ Id = 'Services';           Name = 'View Services';           Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Lists services in a grid.' }
+                @{ Id = 'EventLog';           Name = 'View Recent System Errors'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows recent critical/error/warning System events.' }
             )
         }
     )
