@@ -53,5 +53,14 @@ Use a **dedicated test collection** with two or three disposable VMs. Take snaps
 - [ ] `UseAdminService = true` with `AdminServiceServer` set returns collection members via the AdminService; stop the service to see the SMS Provider fallback
 - [ ] Windows PowerShell 5.1 and PowerShell 7 both work for the module functions; WPF windows open from both
 
+## 7. Console dashboards (AZR.exe, from the Home page or `--page bitlocker|updates|adcleanup|content|hardware`)
+The dashboards read the SMS Provider, so class and property names below are the main things to confirm. Where a class is missing the page shows an empty list instead of an error.
+- [ ] First start asks for the site server, finds the site code from `SMS_ProviderLocation`, and remembers both in `%APPDATA%\AZR-RightClickTools\settings.json` (`SiteServer`, `SiteCode`); `--server`/`--sitecode` override them
+- [ ] **BitLocker Compliance**: `SMS_G_System_ENCRYPTABLE_VOLUME` is enabled in hardware inventory; states match the console for an encrypted, an unencrypted and a never-inventoried client; "no key in AD" lists a machine whose recovery object you removed (the dashboard reads only object names, never `msFVE-RecoveryPassword`)
+- [ ] **Software Update Deployment Status**: `SMS_DeploymentSummary` (FeatureType 5) totals match the console's deployment monitoring; `SMS_SUMDeploymentAssetDetails` property names (`DeviceName`, `StatusType`, `AssignmentID`) are right and the device list matches; *Scan for updates* triggers `…0113` on the device (ScanAgent.log)
+- [ ] **Active Directory Cleanup**: names match between AD and `SMS_R_System`; *Disable in AD* disables the account and refuses an active computer; *Remove from ConfigMgr* deletes only the ConfigMgr record and refuses an active computer
+- [ ] **Content Distribution Monitor**: `SMS_PackageStatusDistPointsSummarizer` state codes (0 installed, 1 pending, 2 retrying, 3 failed) match the console; *Redistribute* sets `SMS_DistributionPoint.RefreshNow` and the console shows the content in progress again
+- [ ] **Hardware and Firmware Audit**: `SMS_G_System_FIRMWARE` (UEFI, SecureBoot) and `SMS_G_System_TPM` are in hardware inventory; chassis, manufacturer and BIOS date look right, and devices without the classes show "Unknown"
+
 ## Known assumptions to confirm
 Node GUIDs and `ResourceID`/`CollectionID` placeholders; `SMS_Client.RepairClient` method name; client cache classes under `root\ccm\SoftMgmtAgent`; status message severity bits; Graph endpoints `informationProtection/bitlocker/recoveryKeys` and `directory/deviceLocalCredentials`; tab loaders run on the UI thread, so large tabs freeze the window until loaded.

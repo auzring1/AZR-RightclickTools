@@ -11,7 +11,7 @@ public static class LapsService
 
     public static Task<List<LapsRow>> LoadAsync(string? searchBase, int maxDays, CancellationToken ct) => Task.Run(() =>
     {
-        using var root = searchBase is null ? DefaultNamingContext() : new DirectoryEntry("LDAP://" + searchBase);
+        using var root = AdDirectory.Root(searchBase);
         using var searcher = new DirectorySearcher(root,
             "(&(objectCategory=computer)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))", Props, SearchScope.Subtree) { PageSize = 1000 };
         var now = DateTime.Now;
@@ -28,13 +28,6 @@ public static class LapsService
         }
         return rows.OrderBy(x => x.State).ThenBy(x => x.Name).ToList();
     }, ct);
-
-    private static DirectoryEntry DefaultNamingContext()
-    {
-        using var rootDse = new DirectoryEntry("LDAP://RootDSE");
-        var nc = rootDse.Properties["defaultNamingContext"].Value as string ?? throw new InvalidOperationException("No Active Directory domain found for this computer.");
-        return new DirectoryEntry("LDAP://" + nc);
-    }
 
     private static string? Str(SearchResult r, string name) => r.Properties[name] is { Count: > 0 } v ? v[0]?.ToString() : null;
 

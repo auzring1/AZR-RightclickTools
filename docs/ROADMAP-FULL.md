@@ -232,8 +232,9 @@ Done (second milestone): System Information (overview, disks with charts, softwa
 
 Done (third milestone): Remote File Explorer (admin shares: places, back and up, open, download, upload, new folder, rename, delete), Remote Registry (StdRegProv over CIM: browse, edit, new value or key, delete empty keys and values) and Event Viewer (System, Application, Security, Setup and every other log; level, time and count filters; charts by level and source; details pane; CIM fallback for the classic logs when RPC is blocked). All three are explorer or shell windows in `AZR.exe`, and every change is confirmed by risk and written to the audit log.
 
+Done (fourth milestone): the five console dashboards, opened from the Home page. They connect to the SMS Provider (site server from `settings.json`, `--server`, or asked once; the site code is discovered). **BitLocker Compliance** (inventory against recovery keys in AD, names only), **Software Update Deployment Status** (deployments and non-compliant devices, with a per-device update scan), **Active Directory Cleanup** (AD against ConfigMgr, stale after 90 days, disable in AD and remove from ConfigMgr, never for computers that are active in both), **Content Distribution Monitor** (per distribution point and the content that needs fixing, with redistribute) and **Hardware and Firmware Audit** (manufacturer, model, chassis, BIOS age, UEFI, Secure Boot, TPM). Class and property names are in the lab checklist because none of this has met a live site yet.
+
 Next, in order:
-1. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
-2. User, application and distribution point menus, once their node GUIDs are verified.
-3. Intune, Entra (including Entra ID lookups in the BitLocker key and LAPS password viewer) and Autopilot tools.
-4. Kiosk Manager, then a Builder/Runner for workflows.
+1. User, application and distribution point menus, once their node GUIDs are verified.
+2. Intune, Entra (including Entra ID lookups in the BitLocker key and LAPS password viewer and the BitLocker dashboard) and Autopilot tools.
+3. Kiosk Manager, then a Builder/Runner for workflows.

@@ -28,7 +28,7 @@ public static class ThemeManager
         return mode;
     }
 
-    private static IEnumerable<string> SettingsPaths()
+    internal static IEnumerable<string> SettingsPaths()
     {
         yield return Environment.GetEnvironmentVariable("AZR_SETTINGS_USER")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AZR-RightClickTools", "settings.json");

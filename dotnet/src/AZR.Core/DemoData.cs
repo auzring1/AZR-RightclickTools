@@ -178,4 +178,106 @@ public static class DemoData
         new("Microsoft-Windows-TaskScheduler/Operational", 9_812, "10 MB", new DateTime(2026, 12, 3, 9, 15, 0), true),
         new("Microsoft-Windows-WindowsUpdateClient/Operational", 2_115, "1 MB", new DateTime(2026, 12, 3, 8, 59, 0), true),
     ];
+
+    // ---------- console dashboards ----------
+
+    private static readonly string[] DemoOs = ["Windows 11 Enterprise", "Windows 10 Enterprise", "Windows 11 Enterprise"];
+
+    public static List<BitLockerRow> BitLocker()
+    {
+        var rows = new List<BitLockerRow>();
+        for (var i = 1; i <= 40; i++)
+        {
+            InventoryVolume[] vols = i switch
+            {
+                _ when i % 13 == 0 => [],
+                _ when i % 9 == 0 => [new("C:", 0, 0, 0)],
+                _ when i % 11 == 0 => [new("C:", 0, 2, 7)],
+                _ when i % 4 == 0 => [new("C:", 1, 1, 6)],
+                _ => [new("C:", 1, 1, 7), new("D:", 0, 0, 0)],
+            };
+            rows.Add(BitLockerDashboard.Classify($"WS-{i:D4}", DemoOs[i % DemoOs.Length], vols, keyInAd: i % 7 != 0));
+        }
+        return rows.OrderBy(r => r.State).ThenBy(r => r.Name).ToList();
+    }
+
+    public static List<UpdateDeploymentRow> UpdateDeployments() =>
+    [
+        UpdateStatusDashboard.Deployment("Workstations: 2026-11 Security Updates", "All Workstations", 1240, 1189, 22, 6, 23, new DateTime(2026, 12, 8, 22, 0, 0), "{DEMO-1}"),
+        UpdateStatusDashboard.Deployment("Servers: 2026-11 Cumulative Updates", "Servers - Patch Window A", 86, 70, 9, 2, 5, new DateTime(2026, 12, 6, 2, 0, 0), "{DEMO-2}"),
+        UpdateStatusDashboard.Deployment("Windows 11 24H2 Feature Update", "Pilot Group", 120, 82, 31, 3, 4, new DateTime(2026, 12, 15, 18, 0, 0), "{DEMO-3}"),
+        UpdateStatusDashboard.Deployment("Defender Definition Updates (ADR)", "All Systems", 1410, 1398, 1, 0, 11, null, "{DEMO-4}"),
+        UpdateStatusDashboard.Deployment("Office 365 Updates", "Office Users", 960, 701, 120, 15, 124, new DateTime(2026, 12, 10, 12, 0, 0), "{DEMO-5}"),
+    ];
+
+    public static List<UpdateDeviceRow> UpdateDevices() =>
+    [
+        new("WS-0012", "Workstations: 2026-11 Security Updates", "Error", new DateTime(2026, 12, 3, 22, 41, 0), "16777301"),
+        new("WS-0044", "Workstations: 2026-11 Security Updates", "Error", new DateTime(2026, 12, 3, 22, 55, 0), "16777333"),
+        new("WS-0107", "Workstations: 2026-11 Security Updates", "In progress", new DateTime(2026, 12, 4, 6, 2, 0), "16777390"),
+        new("WS-0210", "Workstations: 2026-11 Security Updates", "Unknown", null, "16777512"),
+        new("SRV-0007", "Servers: 2026-11 Cumulative Updates", "Error", new DateTime(2026, 12, 4, 2, 10, 0), "16777811"),
+        new("SRV-0011", "Servers: 2026-11 Cumulative Updates", "In progress", new DateTime(2026, 12, 4, 2, 31, 0), "16777815"),
+        new("PILOT-014", "Windows 11 24H2 Feature Update", "In progress", new DateTime(2026, 12, 4, 7, 5, 0), "16778001"),
+        new("PILOT-022", "Windows 11 24H2 Feature Update", "Requirements not met", new DateTime(2026, 12, 3, 15, 0, 0), "16778009"),
+        new("WS-0301", "Office 365 Updates", "Unknown", null, "16777600"),
+        new("WS-0388", "Office 365 Updates", "Error", new DateTime(2026, 12, 2, 11, 20, 0), "16777611"),
+    ];
+
+    public static List<CleanupRow> AdCleanup(DateTime now)
+    {
+        var ad = new List<AdComputer>();
+        var cm = new List<CmDevice>();
+        for (var i = 1; i <= 36; i++)
+        {
+            var name = $"WS-{i:D4}";
+            var last = now.AddDays(-(i % 5 == 0 ? 120 + i : i % 17));
+            if (i % 9 != 0) ad.Add(new(name, i % 11 != 0, last, last.AddDays(-30), $"CN={name},OU=Workstations,DC=contoso,DC=com", DemoOs[i % DemoOs.Length]));
+            if (i % 8 != 0) cm.Add(new(name, 16777000 + i, i % 6 != 0, last, DemoOs[i % DemoOs.Length]));
+        }
+        ad.Add(new("OLD-LAB-01", true, now.AddDays(-400), now.AddDays(-410), "CN=OLD-LAB-01,OU=Lab,DC=contoso,DC=com", "Windows 10 Enterprise"));
+        cm.Add(new("RETIRED-77", 16778800, false, now.AddDays(-300), "Windows 10 Enterprise"));
+        return AdCleanupDashboard.Compare(ad, cm, now, 90);
+    }
+
+    public static List<DistributionPointRow> DistributionPoints()
+    {
+        DistributionPointRow[] raw =
+    [
+        new("DP01.contoso.com", "ABC", 412, 0, 0, 0, "Healthy"),
+        new("DP02.contoso.com", "ABC", 398, 6, 3, 1, "Errors"),
+        new("DP-BRANCH-NYC.contoso.com", "ABC", 244, 31, 0, 0, "In progress"),
+        new("DP-BRANCH-LON.contoso.com", "ABC", 240, 0, 0, 4, "Unknown content"),
+        new("DP-BRANCH-SYD.contoso.com", "ABC", 120, 2, 7, 0, "Errors"),
+    ];
+        return raw.Select(d => d with { Health = ContentDashboard.Health(d.Errors, d.InProgress, d.Unknown) }).ToList();
+    }
+
+    public static List<ContentRow> Content() =>
+    [
+        new("DP02.contoso.com", "ABC00102", "Windows 11 24H2 Feature Update", "Install failed", "Hash mismatch for the package", new DateTime(2026, 12, 3, 4, 10, 0), "demo-1", 3),
+        new("DP02.contoso.com", "ABC00311", "Google Chrome 147", "Install retrying", "Waiting for the source", new DateTime(2026, 12, 4, 6, 0, 0), "demo-1", 2),
+        new("DP02.contoso.com", "ABC00044", "Boot Image x64", "Install failed", "Content transfer manager failed", new DateTime(2026, 12, 2, 22, 30, 0), "demo-1", 3),
+        new("DP-BRANCH-SYD.contoso.com", "ABC00102", "Windows 11 24H2 Feature Update", "Install pending", "Queued, 14 GB", new DateTime(2026, 12, 4, 5, 15, 0), "demo-2", 1),
+        new("DP-BRANCH-SYD.contoso.com", "ABC00205", "Microsoft 365 Apps", "Install failed", "Source not accessible", new DateTime(2026, 12, 4, 1, 12, 0), "demo-2", 3),
+        new("DP-BRANCH-NYC.contoso.com", "ABC00102", "Windows 11 24H2 Feature Update", "Install pending", "Queued, 14 GB", new DateTime(2026, 12, 4, 5, 15, 0), "demo-3", 1),
+    ];
+
+    public static List<HardwareRow> Hardware(DateTime now)
+    {
+        var rows = new List<HardwareRow>();
+        (string Man, string Model, int Chassis)[] models =
+        [
+            ("Dell Inc.", "Latitude 7440", 10), ("Dell Inc.", "OptiPlex 7010", 3), ("Lenovo", "ThinkPad T14 Gen 4", 10),
+            ("HP", "EliteBook 840 G9", 10), ("Microsoft Corporation", "Surface Pro 9", 31), ("Lenovo", "ThinkCentre M70q", 35), ("VMware, Inc.", "VMware20,1", 1),
+        ];
+        for (var i = 1; i <= 48; i++)
+        {
+            var m = models[i % models.Length];
+            var uefi = i % 10 != 0;
+            rows.Add(HardwareDashboard.Build(new($"WS-{i:D4}", DemoOs[i % DemoOs.Length], m.Man, m.Model, [m.Chassis], $"{(i % 4) + 1}.{i % 20}.0",
+                now.AddDays(-(i * 53 % 2800)), uefi, uefi && i % 7 != 0, i % 12 == 0 ? null : "2.0, 0, 1.38")));
+        }
+        return rows.OrderBy(r => r.Name).ToList();
+    }
 }

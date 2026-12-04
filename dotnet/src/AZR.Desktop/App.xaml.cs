@@ -1,13 +1,14 @@
 using System.Windows;
 using Azr.Core;
 using Azr.Desktop.Pages;
+using Azr.Desktop.Services;
 using Azr.Desktop.Windows;
 
 namespace Azr.Desktop;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ThemeManager.Apply(ThemeManager.FromSettings());
@@ -26,6 +27,19 @@ public partial class App : Application
             return;
         }
 
+        SiteConnection? site = null;
+        if (LaunchOptions.NeedsSite(options.Page) && !options.Demo)
+        {
+            try { site = await SiteSettings.ResolveAsync(options.SiteServer, options.SiteCode); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                AzrDialog.Error(null, "Cannot connect to the ConfigMgr site: " + ex.Message);
+                Shutdown(3);
+                return;
+            }
+            if (site is null) { Shutdown(0); return; }
+        }
+
         Window window = options.Page switch
         {
             AzrPage.RemoteSoftwareCenter => RemoteSoftwareCenterPages.CreateWindow(options.Computer!, options.Demo),
@@ -36,6 +50,11 @@ public partial class App : Application
             AzrPage.FileExplorer => new Browser.BrowserWindow(new Browser.FileSource(options.Computer!, options.Demo)),
             AzrPage.Registry => new Browser.BrowserWindow(new Browser.RegistrySource(options.Computer!, options.Demo)),
             AzrPage.EventViewer => EventViewerPages.CreateWindow(options.Computer!, options.Demo),
+            AzrPage.BitLocker => ConsoleDashboardPages.BitLocker(site),
+            AzrPage.UpdateStatus => ConsoleDashboardPages.UpdateStatus(site),
+            AzrPage.AdCleanup => ConsoleDashboardPages.AdCleanup(site),
+            AzrPage.ContentDistribution => ConsoleDashboardPages.ContentDistribution(site),
+            AzrPage.Hardware => ConsoleDashboardPages.Hardware(site),
             AzrPage.BitLockerKey => Secret(DevicePages.BitLockerKey(options.Computer!, options.Demo), options.Demo),
             AzrPage.LapsPassword => Secret(DevicePages.LapsPassword(options.Computer!, options.Demo), options.Demo),
             _ => new HomeWindow(options.Demo),
