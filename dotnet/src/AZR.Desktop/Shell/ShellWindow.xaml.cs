@@ -47,6 +47,28 @@ public partial class ShellWindow : Window
 
     public void AddHeaderButton(UIElement element) => HeaderRight.Children.Add(element);
 
+    /// <summary>Adds a control (for example a filter) to the bar under the toolbar.</summary>
+    public void AddFilter(UIElement element)
+    {
+        FilterBar.Children.Add(element);
+        FilterBar.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Reloads the page that is showing (for example after a filter changed).</summary>
+    public async Task ReloadCurrentAsync()
+    {
+        foreach (var p in _pages.Where(p => p != _current)) p.Rows = null;
+        if (_current is not null) await LoadAsync(_current);
+    }
+
+    /// <summary>Raised on a double-click on a row; pages can use it to open the row.</summary>
+    public event Action<PageDefinition, object>? RowOpened;
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_current is not null && Grid.SelectedItem is { } row && e.OriginalSource is FrameworkElement { DataContext: not null }) RowOpened?.Invoke(_current.Def, row);
+    }
+
     private async void Nav_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Nav.SelectedIndex < 0) return;
@@ -93,6 +115,8 @@ public partial class ShellWindow : Window
         if (page.Def.Charts is not null && page.Rows is { Count: > 0 })
             foreach (var spec in page.Def.Charts(page.Rows)) ChartHost.Children.Add(new PieChart(spec));
         ChartScroller.Visibility = ChartHost.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DetailsHost.Visibility = page.Def.Details is null ? Visibility.Collapsed : Visibility.Visible;
+        DetailsText.Text = "Select a row to see its details.";
         var count = page.Rows?.Count ?? 0;
         EmptyText.Text = page.Error is not null ? $"Could not load {page.Def.Title}.\n{page.Error}" : page.Def.EmptyText ?? "Nothing to show.";
         EmptyText.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -120,7 +144,12 @@ public partial class ShellWindow : Window
             b.IsEnabled = b.Tag is RowAction a && (!a.NeedsSelection || Grid.SelectedItems.Count > 0);
     }
 
-    private void Grid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateActionState();
+    private void Grid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateActionState();
+        if (_current?.Def.Details is { } details)
+            DetailsText.Text = Grid.SelectedItem is { } row ? details(row) : "Select a row to see its details.";
+    }
 
     private async void Action_Click(object sender, RoutedEventArgs e)
     {

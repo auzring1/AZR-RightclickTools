@@ -13,4 +13,5 @@ public sealed record PageDefinition(
     Func<CancellationToken, Task<IList>> Load,
     Func<IList, IReadOnlyList<ChartSpec>>? Charts = null,
     IReadOnlyList<RowAction>? Actions = null,
-    string? EmptyText = null);
+    string? EmptyText = null,
+    Func<object, string>? Details = null);

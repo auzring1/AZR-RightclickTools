@@ -91,6 +91,8 @@ function Get-AZRActionTable {
     $t['Rdp'] = @{ Device = { param($c) Start-AZRRdp -ComputerName $c.ComputerName } }
     $t['RdpAdmin'] = @{ Device = { param($c) Start-AZRRdp -ComputerName $c.ComputerName -Admin } }
     $t['RemoteShell'] = @{ Device = { param($c) Start-AZRRemoteShell -ComputerName $c.ComputerName } }
+    $t['RemoteFileExplorer'] = @{ Device = { param($c) Open-AZRCDrive -ComputerName $c.ComputerName } }
+    $t['RemoteRegistry'] = @{ Device = { param($c) Start-AZRRemoteRegistry -ComputerName $c.ComputerName } }
     $t['BrowseC'] = @{ Device = { param($c) Open-AZRCDrive -ComputerName $c.ComputerName } }
     $t['ClientLogs'] = @{ Device = { param($c) Open-AZRClientLogs -ComputerName $c.ComputerName } }
     $t['Services'] = @{ Device = { param($c) Get-AZRService -ComputerName $c.ComputerName | Show-AZRResult -Title "Services: $($c.ComputerName)" } }

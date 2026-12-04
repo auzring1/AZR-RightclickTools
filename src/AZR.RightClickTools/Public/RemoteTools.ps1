@@ -82,6 +82,15 @@ function Open-AZRCDrive {
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('"\\{0}\{1}"' -f $ComputerName, $Share)
 }
 
+function Start-AZRRemoteRegistry {
+    <# PowerShell fallback for Remote Registry (the AZR desktop app has the full editor): opens regedit with a hint. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ComputerName)
+    $null = Assert-AZRComputerName -ComputerName $ComputerName
+    Start-Process -FilePath 'regedit.exe' -ArgumentList '/m'
+    Show-AZRMessage -Message "Registry Editor is open. Use File > Connect Network Registry and enter $ComputerName (needs the Remote Registry service on the device). Install the AZR desktop app for the built-in Remote Registry window."
+}
+
 function Open-AZRClientLogs {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$ComputerName)

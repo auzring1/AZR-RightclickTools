@@ -1,7 +1,7 @@
 namespace Azr.Core;
 
 /// <summary>Pages the desktop app can open.</summary>
-public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword }
+public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer }
 
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
@@ -53,6 +53,9 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
         "security" or "windowssecurity" => AzrPage.WindowsSecurity,
         "bitlocker-key" => AzrPage.BitLockerKey,
         "laps-password" => AzrPage.LapsPassword,
+        "files" or "fileexplorer" => AzrPage.FileExplorer,
+        "registry" => AzrPage.Registry,
+        "events" or "eventviewer" => AzrPage.EventViewer,
         _ => throw new ArgumentException($"Unknown page '{value}'"),
     };
 }
