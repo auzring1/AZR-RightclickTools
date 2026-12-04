@@ -97,6 +97,7 @@ function Get-AZRActionTable {
     $t['EventLog'] = @{ Device = { param($c) Get-AZREventLog -ComputerName $c.ComputerName | Show-AZRResult -Title "Event log: $($c.ComputerName)" } }
     $t['ComputerManagement'] = @{ Device = { param($c) Start-AZRComputerManagement -ComputerName $c.ComputerName } }
     $t['RemoteSoftwareCenter'] = @{ Device = { param($c) Show-AZRRemoteSoftwareCenter -ComputerName $c.ComputerName } }
+    $t['ClientInformation'] = @{ Device = { param($c) Show-AZRClientInformation -ComputerName $c.ComputerName } }
     $t['SystemInfo'] = @{ Device = { param($c) Show-AZRSystemInfo -ComputerName $c.ComputerName } }
     $t['DeviceInfo'] = @{ Device = { param($c) Get-AZRDeviceInfo -ComputerName $c.ComputerName | ConvertTo-AZRPropertyRow | Show-AZRResult -Title "Device info: $($c.ComputerName)" } }
 

@@ -228,10 +228,11 @@ Capability list from the supplied feature overview PDF, cross-checked against pu
 
 Done: AZR theme (light and dark), window shell (left navigation, search, actions, charts, CSV and copy, error list), themed confirmations (typed confirmation for destructive actions), Remote Software Center, LAPS dashboard, home page, `--demo` mode, and a Windows CI build that takes screenshots and packages a release zip.
 
+Done (second milestone): System Information (overview, disks with charts, software with MSI uninstall, services with start/restart/stop, processes, installed updates, user profiles with delete, sessions, local administrators, network), Client Information (overview with last inventory cycles, all client actions, cache, components), Remote Windows Security (overview, Defender with quick/full scan and signature update, exclusions, firewall profiles and rules, Device Guard, boot and TPM, BitLocker with chart), and a BitLocker key and LAPS password viewer (AD) (Windows LAPS clear and encrypted, legacy LAPS) with reason, audit, reveal and clipboard clearing. The console menu still opens the PowerShell versions because they also search Entra ID; the app's viewer opens from the Windows Security window.
+
 Next, in order:
-1. Port the rest of the device windows to C#: System Information, Client Information, Remote Windows Security, BitLocker/LAPS secret viewer.
-2. Remote File Explorer, Registry and Event Viewer.
-3. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
-4. User, application and distribution point menus, once their node GUIDs are verified.
-5. Intune, Entra and Autopilot tools.
-6. Kiosk Manager, then a Builder/Runner for workflows.
+1. Remote File Explorer, Registry and Event Viewer.
+2. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
+3. User, application and distribution point menus, once their node GUIDs are verified.
+4. Intune, Entra (including Entra ID lookups in the BitLocker key and LAPS password viewer) and Autopilot tools.
+5. Kiosk Manager, then a Builder/Runner for workflows.
