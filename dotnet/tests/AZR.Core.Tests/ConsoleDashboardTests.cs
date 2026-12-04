@@ -182,6 +182,13 @@ public class HardwareDashboardTests
     [Fact]
     public void First_known_chassis_wins() => Assert.Equal("Laptop", HardwareDashboard.Chassis([99, 9, 3]));
 
+    [Theory]
+    [InlineData("Microsoft Corporation", "Microsoft")]
+    [InlineData("Dell Inc.", "Dell")]
+    [InlineData("VMware, Inc.", "VMware")]
+    [InlineData("Lenovo", "Lenovo")]
+    public void Vendor_names_are_shortened_for_charts(string input, string expected) => Assert.Equal(expected, HardwareDashboard.ShortVendor(input));
+
     [Fact]
     public void Placeholder_strings_become_unknown()
     {

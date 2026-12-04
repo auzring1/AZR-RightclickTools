@@ -323,6 +323,14 @@ public static class HardwareDashboard
         return "Unknown";
     }
 
+    /// <summary>"Microsoft Corporation" becomes "Microsoft", "Dell Inc." becomes "Dell" (chart labels only).</summary>
+    public static string ShortVendor(string v)
+    {
+        foreach (var suffix in new[] { ", Inc.", " Inc.", " Corporation", " Corp.", " Ltd.", " Co., Ltd." })
+            if (v.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && v.Length > suffix.Length) return v[..^suffix.Length];
+        return v;
+    }
+
     public static string Cleaned(string? v) => string.IsNullOrWhiteSpace(v) || v.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) ? "Unknown" : v.Trim();
 
     public static HardwareRow Build(HardwareInput h, DateTime now) => new(h.Name, Cleaned(h.Manufacturer), Cleaned(h.Model), Chassis(h.ChassisTypes), Cleaned(h.BiosVersion),
@@ -343,7 +351,7 @@ public static class HardwareDashboard
     {
         int Count(Func<HardwareRow, bool> p) => rows.Count(p);
         var colors = new[] { Palette.Indigo, Palette.Blue, Palette.Violet, Palette.Amber, Palette.Green };
-        var top = rows.GroupBy(r => r.Manufacturer).OrderByDescending(g => g.Count()).Take(4).ToList();
+        var top = rows.GroupBy(r => ShortVendor(r.Manufacturer)).OrderByDescending(g => g.Count()).Take(4).ToList();
         var topSlices = top.Select((g, i) => new ChartSlice(g.Key, g.Count(), colors[i])).ToList();
         var other = rows.Count - top.Sum(g => g.Count());
         if (other > 0) topSlices.Add(new("Other", other, Palette.Slate));
@@ -361,7 +369,7 @@ public static class HardwareDashboard
             new("Secure Boot",
             [
                 new("On", Count(r => r.Boot == "UEFI" && r.SecureBoot == "On"), Palette.Green),
-                new("UEFI, off", Count(r => r.Boot == "UEFI" && r.SecureBoot != "On"), Palette.Amber),
+                new("Off (UEFI)", Count(r => r.Boot == "UEFI" && r.SecureBoot != "On"), Palette.Amber),
                 new("Legacy BIOS", Count(r => r.Boot == "Legacy BIOS"), Palette.Red),
                 new("Unknown", Count(r => r.Boot == "Unknown"), Palette.Slate),
             ]),
