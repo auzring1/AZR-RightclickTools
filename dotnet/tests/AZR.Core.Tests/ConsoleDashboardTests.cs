@@ -193,16 +193,17 @@ public class HardwareDashboardTests
     [Fact]
     public void Row_reports_boot_mode_and_tpm()
     {
-        var row = HardwareDashboard.Build(new("PC", null, "Dell", "L", [10], "1.2", Now, true, true, "2.0, 0, 1.38"));
+        var row = HardwareDashboard.Build(new("PC", null, "Dell", "L", [10], "1.2", Now, true, true, "2.0, 0, 1.38"), Now);
         Assert.Equal("UEFI", row.Boot);
         Assert.Equal("On", row.SecureBoot);
         Assert.Equal("2.0", row.Tpm);
+        Assert.Equal("Under 2 years", row.BiosAge);
     }
 
     [Fact]
     public void Missing_firmware_data_is_unknown()
     {
-        var row = HardwareDashboard.Build(new("PC", null, null, null, [], null, null, null, null, null));
+        var row = HardwareDashboard.Build(new("PC", null, null, null, [], null, null, null, null, null), Now);
         Assert.Equal("Unknown", row.Boot);
         Assert.Equal("Unknown", row.SecureBoot);
         Assert.Equal("None or unknown", row.Tpm);
@@ -226,11 +227,10 @@ public class HardwareDashboardTests
     public void Charts_cover_every_row()
     {
         var rows = DemoData.Hardware(Now);
-        var charts = HardwareDashboard.Charts(rows, Now);
+        var charts = HardwareDashboard.Charts(rows);
         Assert.Equal(rows.Count, charts[0].Total);
         Assert.Equal(rows.Count, charts[1].Total);
         Assert.Equal(rows.Count, charts[2].Total);
-        Assert.Equal(rows.Count, charts[3].Total);
     }
 }
 

@@ -276,7 +276,7 @@ public static class DemoData
             var m = models[i % models.Length];
             var uefi = i % 10 != 0;
             rows.Add(HardwareDashboard.Build(new($"WS-{i:D4}", DemoOs[i % DemoOs.Length], m.Man, m.Model, [m.Chassis], $"{(i % 4) + 1}.{i % 20}.0",
-                now.AddDays(-(i * 53 % 2800)), uefi, uefi && i % 7 != 0, i % 12 == 0 ? null : "2.0, 0, 1.38")));
+                now.AddDays(-(i * 53 % 2800)), uefi, uefi && i % 7 != 0, i % 12 == 0 ? null : "2.0, 0, 1.38"), now));
         }
         return rows.OrderBy(r => r.Name).ToList();
     }

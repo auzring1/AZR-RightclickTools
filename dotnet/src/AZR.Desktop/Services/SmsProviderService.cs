@@ -130,6 +130,7 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
         var firmware = By("SMS_G_System_FIRMWARE");
         var tpm = By("SMS_G_System_TPM");
         var rows = new List<HardwareRow>();
+        var now = DateTime.Now;
         foreach (var d in c.Query(Ns, "SMS_R_System", ct, "Client = 1 AND Obsolete = 0"))
         {
             var id = d.Long("ResourceID") ?? 0;
@@ -140,7 +141,7 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
             tpm.TryGetValue(id, out var t);
             rows.Add(HardwareDashboard.Build(new(d.Str("Name") ?? "?", d.Str("OperatingSystemNameandVersion"), s?.Str("Manufacturer"), s?.Str("Model"),
                 e?.Ints("ChassisTypes") ?? [], b?.Str("SMBIOSBIOSVersion"), b?.Date("ReleaseDate"),
-                f?.NBool("UEFI"), f?.NBool("SecureBoot"), t?.Str("SpecVersion"))));
+                f?.NBool("UEFI"), f?.NBool("SecureBoot"), t?.Str("SpecVersion")), now));
         }
         return rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }, ct);

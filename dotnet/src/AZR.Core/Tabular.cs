@@ -36,6 +36,7 @@ public static partial class Tabular
     {
         null => string.Empty,
         DateTime d => d.ToString("g", CultureInfo.CurrentCulture),
+        DateOnly d => d.ToString("d", CultureInfo.CurrentCulture),
         IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
         _ => value.ToString() ?? string.Empty,
     };

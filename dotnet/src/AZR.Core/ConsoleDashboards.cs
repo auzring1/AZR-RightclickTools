@@ -8,12 +8,12 @@ namespace Azr.Core;
 /// <summary>One BitLocker volume as ConfigMgr hardware inventory reports it (SMS_G_System_ENCRYPTABLE_VOLUME).</summary>
 public sealed record InventoryVolume(string Drive, int? ProtectionStatus, int? ConversionStatus, int? EncryptionMethod);
 
-public sealed record BitLockerRow(string Name, string State, string Drive, string Encryption, string Method, string KeyInAd, string? OS);
+public sealed record BitLockerRow(string Name, string State, string Drive, string Encryption, string Method, string KeyInAD, string? OS);
 
 public static class BitLockerDashboard
 {
-    public const string Compliant = "Protected, key in AD", NoKey = "Protected, no key in AD", Working = "Encrypting or decrypting",
-        Off = "Not protected", Unknown = "No BitLocker inventory";
+    public const string Compliant = "Protected + key in AD", NoKey = "Protected, no key", Working = "In progress",
+        Off = "Not protected", Unknown = "No inventory";
 
     public static string MethodText(int? m) => m switch
     {
@@ -72,10 +72,10 @@ public static class BitLockerDashboard
                 new(Off, Count(r => r.State == Off), Palette.Violet),
                 new(Unknown, Count(r => r.State == Unknown), Palette.Slate),
             ]),
-            new("Recovery key in Active Directory",
+            new("Key in AD",
             [
-                new("Key in AD", Count(r => r.KeyInAd == "Yes"), Palette.Indigo),
-                new("No key in AD", Count(r => r.KeyInAd == "No"), Palette.Red),
+                new("Yes", Count(r => r.KeyInAD == "Yes"), Palette.Indigo),
+                new("No", Count(r => r.KeyInAD == "No"), Palette.Red),
             ]),
             new("Encryption method",
             [
@@ -159,7 +159,7 @@ public sealed record AdComputer(string Name, bool Enabled, DateTime? LastLogon, 
 public sealed record CmDevice(string Name, long ResourceId, bool HasClient, DateTime? LastLogon, string? OS);
 
 public sealed record CleanupRow(
-    string Name, string State, string InAd, string InConfigMgr, string Client, int? DaysSinceActivity, string? OS,
+    string Name, string State, string InAD, string InConfigMgr, string Client, int? DaysSinceActivity, string? OS,
     [property: HiddenColumn] string? DistinguishedName, [property: HiddenColumn] long? ResourceId, [property: HiddenColumn] bool AdEnabled);
 
 public static class AdCleanupDashboard
@@ -300,7 +300,7 @@ public static class ContentDashboard
 public sealed record HardwareInput(string Name, string? OS, string? Manufacturer, string? Model, int[] ChassisTypes, string? BiosVersion, DateTime? BiosDate,
     bool? Uefi, bool? SecureBoot, string? TpmVersion);
 
-public sealed record HardwareRow(string Name, string Manufacturer, string Model, string Chassis, string Bios, DateTime? BiosDate, string Boot, string SecureBoot, string Tpm, string? OS);
+public sealed record HardwareRow(string Name, string Manufacturer, string Model, string Chassis, string Bios, DateOnly? BiosDate, string BiosAge, string Boot, string SecureBoot, string Tpm, string? OS);
 
 public static class HardwareDashboard
 {
@@ -325,7 +325,8 @@ public static class HardwareDashboard
 
     public static string Cleaned(string? v) => string.IsNullOrWhiteSpace(v) || v.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) ? "Unknown" : v.Trim();
 
-    public static HardwareRow Build(HardwareInput h) => new(h.Name, Cleaned(h.Manufacturer), Cleaned(h.Model), Chassis(h.ChassisTypes), Cleaned(h.BiosVersion), h.BiosDate,
+    public static HardwareRow Build(HardwareInput h, DateTime now) => new(h.Name, Cleaned(h.Manufacturer), Cleaned(h.Model), Chassis(h.ChassisTypes), Cleaned(h.BiosVersion),
+        h.BiosDate is { } bd && bd.Year >= 1990 ? DateOnly.FromDateTime(bd) : null, BiosAge(h.BiosDate, now),
         h.Uefi is null ? "Unknown" : h.Uefi.Value ? "UEFI" : "Legacy BIOS",
         h.SecureBoot is null ? "Unknown" : h.SecureBoot.Value ? "On" : "Off",
         string.IsNullOrWhiteSpace(h.TpmVersion) ? "None or unknown" : h.TpmVersion.Split(',')[0].Trim(),
@@ -338,7 +339,7 @@ public static class HardwareDashboard
         return years < 2 ? "Under 2 years" : years < 4 ? "2 to 4 years" : years < 6 ? "4 to 6 years" : "Over 6 years";
     }
 
-    public static IReadOnlyList<ChartSpec> Charts(IReadOnlyCollection<HardwareRow> rows, DateTime now)
+    public static IReadOnlyList<ChartSpec> Charts(IReadOnlyCollection<HardwareRow> rows)
     {
         int Count(Func<HardwareRow, bool> p) => rows.Count(p);
         var colors = new[] { Palette.Indigo, Palette.Blue, Palette.Violet, Palette.Amber, Palette.Green };
@@ -352,26 +353,17 @@ public static class HardwareDashboard
             new("Chassis",
             [
                 new("Laptop", Count(r => r.Chassis == "Laptop"), Palette.Indigo),
-                new("Desktop", Count(r => r.Chassis == "Desktop"), Palette.Blue),
-                new("All-in-one or mini PC", Count(r => r.Chassis == "All-in-one or mini PC"), Palette.Violet),
+                new("Desktop", Count(r => r.Chassis is "Desktop" or "All-in-one or mini PC"), Palette.Blue),
                 new("Tablet or 2-in-1", Count(r => r.Chassis == "Tablet or 2-in-1"), Palette.Amber),
                 new("Server", Count(r => r.Chassis == "Server"), Palette.Green),
-                new("Virtual or unknown", Count(r => r.Chassis is "Virtual or other" or "Unknown"), Palette.Slate),
+                new("Other", Count(r => r.Chassis is "Virtual or other" or "Unknown"), Palette.Slate),
             ]),
-            new("Boot mode and Secure Boot",
+            new("Secure Boot",
             [
-                new("UEFI, Secure Boot on", Count(r => r.Boot == "UEFI" && r.SecureBoot == "On"), Palette.Green),
-                new("UEFI, Secure Boot off", Count(r => r.Boot == "UEFI" && r.SecureBoot != "On"), Palette.Amber),
+                new("On", Count(r => r.Boot == "UEFI" && r.SecureBoot == "On"), Palette.Green),
+                new("UEFI, off", Count(r => r.Boot == "UEFI" && r.SecureBoot != "On"), Palette.Amber),
                 new("Legacy BIOS", Count(r => r.Boot == "Legacy BIOS"), Palette.Red),
                 new("Unknown", Count(r => r.Boot == "Unknown"), Palette.Slate),
-            ]),
-            new("BIOS age",
-            [
-                new("Under 2 years", Count(r => BiosAge(r.BiosDate, now) == "Under 2 years"), Palette.Green),
-                new("2 to 4 years", Count(r => BiosAge(r.BiosDate, now) == "2 to 4 years"), Palette.Indigo),
-                new("4 to 6 years", Count(r => BiosAge(r.BiosDate, now) == "4 to 6 years"), Palette.Amber),
-                new("Over 6 years", Count(r => BiosAge(r.BiosDate, now) == "Over 6 years"), Palette.Red),
-                new("Unknown", Count(r => BiosAge(r.BiosDate, now) == "Unknown"), Palette.Slate),
             ]),
         ];
     }

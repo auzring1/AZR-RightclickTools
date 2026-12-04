@@ -107,7 +107,7 @@ public static class ConsoleDashboardPages
         PageDefinition[] pages =
         [
             new("Devices", Glyphs.Chip, site is null ? Demo(() => DemoData.Hardware(DateTime.Now)) : Rows(sms!.HardwareAsync),
-                Charts: r => HardwareDashboard.Charts(r.Cast<HardwareRow>().ToList(), DateTime.Now), EmptyText: "No hardware inventory was found."),
+                Charts: r => HardwareDashboard.Charts(r.Cast<HardwareRow>().ToList()), EmptyText: "No hardware inventory was found."),
         ];
         return new ShellWindow("Hardware and Firmware Audit", Sub(site, "Manufacturer, model, chassis, BIOS, boot mode, Secure Boot and TPM from hardware inventory"), pages, Targets(site));
     }
