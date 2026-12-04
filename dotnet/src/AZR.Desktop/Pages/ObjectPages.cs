@@ -26,10 +26,10 @@ public static class ObjectPages
         [
             new("Account", Glyphs.Person, demo ? Demo(DemoData.UserOverview) : Rows(ad.OverviewAsync), Actions:
             [
-                Account("Unlock account", Risk.Change, ad.UnlockAsync),
-                Account("Enable account", Risk.Change, ct => ad.SetEnabledAsync(true, ct)),
-                Account("Disable account", Risk.Destructive, ct => ad.SetEnabledAsync(false, ct)),
-                Account("Force password change", Risk.Change, ad.ForcePasswordChangeAsync),
+                Account("Unlock", Risk.Change, ad.UnlockAsync),
+                Account("Enable", Risk.Change, ct => ad.SetEnabledAsync(true, ct)),
+                Account("Disable", Risk.Destructive, ct => ad.SetEnabledAsync(false, ct)),
+                Account("Expire password", Risk.Change, ad.ForcePasswordChangeAsync),
             ]),
             new("Groups", Glyphs.People, demo ? Demo(DemoData.UserGroups) : Rows(ad.GroupsAsync), EmptyText: "The user is not a member of any group besides the primary group."),
             new("Devices", Glyphs.Computer, demo ? Demo(DemoData.UserDevices) : Rows(ct => sms!.UserDevicesAsync(user, ct)), EmptyText: "No primary devices are recorded for this user."),
