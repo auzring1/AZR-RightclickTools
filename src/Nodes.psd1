@@ -18,11 +18,16 @@
         TargetArgs   = '-CollectionId "##SUB:CollectionID##"'
         Placeholders = @('CollectionID', 'Name', '__Server', '__Namespace')
     }
-    # Planned nodes: GUIDs and placeholders are unknown until discovered on a console (tools\Get-AZRConsoleNodes.ps1).
-    User              = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
-    UserCollection    = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
-    Application       = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
-    SoftwareUpdate    = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
-    DistributionPoint = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
-    DPGroup           = @{ Guid = $null; Verified = $false; TargetArgs = $null; Placeholders = @() }
+    # Planned nodes: GUIDs are unknown until discovered on a console (tools\Get-AZRConsoleNodes.ps1). Until Guid is set the
+    # generator writes nothing for the node. AppArgs is the AZR.exe command line ({0} = app page); the placeholder names
+    # are our best guess and must be confirmed together with the GUID.
+    User              = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @('UniqueUserName', '__Server', '__Namespace')
+                           AppArgs = '--page {0} --user "##SUB:UniqueUserName##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' }
+    UserCollection    = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @() }
+    Application       = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @('LocalizedDisplayName', '__Server', '__Namespace')
+                           AppArgs = '--page {0} --app "##SUB:LocalizedDisplayName##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' }
+    SoftwareUpdate    = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @() }
+    DistributionPoint = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @('Name', '__Server', '__Namespace')
+                           AppArgs = '--page {0} --dp "##SUB:Name##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' }
+    DPGroup           = @{ Guid = $null; Planned = $true; Verified = $false; TargetArgs = $null; Placeholders = @() }
 }

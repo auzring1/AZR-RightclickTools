@@ -143,7 +143,7 @@ Describe 'Remote Software Center' {
 Describe 'Menu layout' {
     It 'uses the five-group layout' {
         $m = Import-PowerShellDataFile (Join-Path $script:Root 'src\Actions.psd1')
-        ($m.Groups.Name) -join '|' | Should -Be 'Client Actions|Client Tools|Console Tools|Security Tools|Remote Tools'
+        ($m.Groups.Name) -join '|' | Should -Be 'Client Actions|Client Tools|Console Tools|Security Tools|Remote Tools|User Tools|Application Tools|Distribution Point Tools'
         ($m.Groups.Actions.Id) | Should -Contain 'RemoteSoftwareCenter'
     }
 }
@@ -163,3 +163,31 @@ Describe 'Desktop app launch from the console menu' {
         ($plain.SelectNodes('//ActionDescription[@DisplayName="Remote Software Center"]') | Select-Object -First 1).Executable.FilePath | Should -Be 'PowerShell.exe'
     }
 }
+
+Describe 'Console menu for the User, Application and Distribution Point nodes' {
+    BeforeAll {
+        $script:Tool = Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1'
+        $script:UserGuid = '11111111-2222-3333-4444-555555555555'
+        $text = (Get-Content -Raw (Join-Path $script:Root 'src\Nodes.psd1')) -replace '(?s)(User\s+= @\{ Guid = )\$null', "`$1'$($script:UserGuid)'"
+        $script:NodesFile = Join-Path $TestDrive 'Nodes.psd1'
+        Set-Content -LiteralPath $script:NodesFile -Value $text -Encoding UTF8
+    }
+    It 'writes nothing for planned nodes whose GUID is not known' {
+        $out = Join-Path $TestDrive 'planned'
+        & $script:Tool -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
+        (Get-ChildItem $out -Directory).Name | Should -Not -Contain $script:UserGuid
+        @(Get-ChildItem $out -Directory).Count | Should -Be 2
+    }
+    It 'opens the user window with the user placeholder once the GUID is set, and only when the app is installed' {
+        $withApp = Join-Path $TestDrive 'user-app'
+        $noApp = Join-Path $TestDrive 'user-noapp'
+        & $script:Tool -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $withApp -NodesPath $script:NodesFile
+        & $script:Tool -LauncherPath 'C:\L.ps1' -OutputPath $noApp -NodesPath $script:NodesFile
+        $xml = [xml](Get-Content -Raw (Join-Path $withApp "$script:UserGuid\AZR-RightClickTools.xml"))
+        $item = $xml.SelectNodes('//ActionDescription[@DisplayName="User Information"]') | Select-Object -First 1
+        $item.Executable.FilePath | Should -Be 'C:\AZR\AZR.exe'
+        $item.Executable.Parameters | Should -Match '^--page user --user "##SUB:UniqueUserName##"'
+        Test-Path (Join-Path $noApp $script:UserGuid) | Should -BeFalse
+    }
+}
+
