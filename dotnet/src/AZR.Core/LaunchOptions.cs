@@ -1,7 +1,7 @@
 namespace Azr.Core;
 
 /// <summary>Pages the desktop app can open.</summary>
-public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer }
+public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer, BitLocker, UpdateStatus, AdCleanup, ContentDistribution, Hardware }
 
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
@@ -41,7 +41,10 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
     }
 
     /// <summary>Pages that act on one device and need --computer.</summary>
-    public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps);
+    public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps or AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware);
+
+    /// <summary>Console dashboards read from the ConfigMgr site (--server, or SiteServer in settings.json).</summary>
+    public static bool NeedsSite(AzrPage page) => page is AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware;
 
     public static AzrPage ParsePage(string value) => value.ToLowerInvariant() switch
     {
@@ -56,6 +59,11 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
         "files" or "fileexplorer" => AzrPage.FileExplorer,
         "registry" => AzrPage.Registry,
         "events" or "eventviewer" => AzrPage.EventViewer,
+        "bitlocker" => AzrPage.BitLocker,
+        "updates" or "updatestatus" => AzrPage.UpdateStatus,
+        "adcleanup" => AzrPage.AdCleanup,
+        "content" or "contentdistribution" => AzrPage.ContentDistribution,
+        "hardware" => AzrPage.Hardware,
         _ => throw new ArgumentException($"Unknown page '{value}'"),
     };
 }

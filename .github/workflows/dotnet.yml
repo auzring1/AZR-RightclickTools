@@ -28,7 +28,12 @@ jobs:
             @{ Name = 'laps-password'; Args = @('--page', 'laps-password', '--computer', 'DEMO-PC01') },
             @{ Name = 'files'; Args = @('--page', 'files', '--computer', 'DEMO-PC01') },
             @{ Name = 'registry'; Args = @('--page', 'registry', '--computer', 'DEMO-PC01') },
-            @{ Name = 'events'; Args = @('--page', 'events', '--computer', 'DEMO-PC01') }
+            @{ Name = 'events'; Args = @('--page', 'events', '--computer', 'DEMO-PC01') },
+            @{ Name = 'bitlocker'; Args = @('--page', 'bitlocker') },
+            @{ Name = 'updates'; Args = @('--page', 'updates') },
+            @{ Name = 'adcleanup'; Args = @('--page', 'adcleanup') },
+            @{ Name = 'content'; Args = @('--page', 'content') },
+            @{ Name = 'hardware'; Args = @('--page', 'hardware') }
           )
           foreach ($r in $runs) {
             $out = Join-Path (Resolve-Path shots) "$($r.Name).png"

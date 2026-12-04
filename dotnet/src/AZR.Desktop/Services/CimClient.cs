@@ -60,6 +60,13 @@ public sealed class CimClient : IDisposable
 
     public void Delete(string ns, CimInstance instance) => _session.DeleteInstance(ns, instance);
 
+    /// <summary>Sets one property on an instance and writes it back (WMI Put).</summary>
+    public void SetProperty(string ns, CimInstance instance, string property, object value)
+    {
+        instance.CimInstanceProperties[property].Value = value;
+        _session.ModifyInstance(ns, instance);
+    }
+
     public IEnumerable<CimInstance> Associated(string ns, CimInstance instance, string association, string sourceRole, string resultRole) =>
         _session.EnumerateAssociatedInstances(ns, instance, association, null, sourceRole, resultRole);
 
