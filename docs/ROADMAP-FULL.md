@@ -230,9 +230,10 @@ Done: AZR theme (light and dark), window shell (left navigation, search, actions
 
 Done (second milestone): System Information (overview, disks with charts, software with MSI uninstall, services with start/restart/stop, processes, installed updates, user profiles with delete, sessions, local administrators, network), Client Information (overview with last inventory cycles, all client actions, cache, components), Remote Windows Security (overview, Defender with quick/full scan and signature update, exclusions, firewall profiles and rules, Device Guard, boot and TPM, BitLocker with chart), and a BitLocker key and LAPS password viewer (AD) (Windows LAPS clear and encrypted, legacy LAPS) with reason, audit, reveal and clipboard clearing. The console menu still opens the PowerShell versions because they also search Entra ID; the app's viewer opens from the Windows Security window.
 
+Done (third milestone): Remote File Explorer (admin shares: places, back and up, open, download, upload, new folder, rename, delete), Remote Registry (StdRegProv over CIM: browse, edit, new value or key, delete empty keys and values) and Event Viewer (System, Application, Security, Setup and every other log; level, time and count filters; charts by level and source; details pane; CIM fallback for the classic logs when RPC is blocked). All three are explorer or shell windows in `AZR.exe`, and every change is confirmed by risk and written to the audit log.
+
 Next, in order:
-1. Remote File Explorer, Registry and Event Viewer.
-2. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
-3. User, application and distribution point menus, once their node GUIDs are verified.
-4. Intune, Entra (including Entra ID lookups in the BitLocker key and LAPS password viewer) and Autopilot tools.
-5. Kiosk Manager, then a Builder/Runner for workflows.
+1. Console dashboards: BitLocker, Software Update Deployment Status, AD Cleanup, Content Distribution Monitor, Hardware and Firmware Audit.
+2. User, application and distribution point menus, once their node GUIDs are verified.
+3. Intune, Entra (including Entra ID lookups in the BitLocker key and LAPS password viewer) and Autopilot tools.
+4. Kiosk Manager, then a Builder/Runner for workflows.

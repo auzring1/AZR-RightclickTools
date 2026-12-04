@@ -52,6 +52,7 @@
         'Restart-AZRService'
         'Get-AZREventLog'
         'Open-AZRCDrive'
+        'Start-AZRRemoteRegistry'
         'Open-AZRClientLogs'
         'Start-AZRRdp'
         'Start-AZRRemoteShell'

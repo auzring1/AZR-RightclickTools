@@ -88,7 +88,9 @@
             Name = 'Remote Tools'
             Actions = @(
                 @{ Id = 'Services';           Name = 'View Services';           Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Lists services in a grid.' }
-                @{ Id = 'EventLog';           Name = 'View Recent System Errors'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; Description = 'Shows recent critical/error/warning System events.' }
+                @{ Id = 'RemoteFileExplorer'; Name = 'Remote File Explorer';    Targets = 'Device'; Risk = 'Read'; Ui = 'Window:FileExplorer'; App = 'files'; Description = 'Browse the device through its admin shares: open, download, upload, rename and delete files, with the client logs one click away.' }
+                @{ Id = 'RemoteRegistry';     Name = 'Remote Registry';         Targets = 'Device'; Risk = 'Read'; Ui = 'Window:Registry'; App = 'registry'; Description = 'Browse and edit the device registry over CIM: values, new keys and values, delete.' }
+                @{ Id = 'EventLog';           Name = 'Event Viewer';            Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'events'; Description = 'System, Application, Security and Setup events filtered by level and time, plus every other log on the device.' }
             )
         }
     )

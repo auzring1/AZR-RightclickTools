@@ -117,4 +117,65 @@ public static class DemoData
     public static List<SecretItem> Secrets(string kind) => kind == "laps"
         ? [new("Windows LAPS (AD)", "Account LocalAdmin", new DateTime(2026, 11, 26, 3, 14, 0), new DateTime(2026, 12, 26, 3, 14, 0), "Demo-Only-Not-A-Real-Password-7Q!")]
         : [new("Active Directory", "Key ID 4F2C9A71-0B3D-4E6F-8A1C-2D3E4F5A6B7C", new DateTime(2026, 3, 9, 14, 2, 0), null, "000000-111111-222222-333333-444444-555555-666666-777777")];
+
+    public static List<FileRow> Files(string path)
+    {
+        var t = new DateTime(2026, 12, 3, 9, 41, 0);
+        FileRow F(string name, long bytes, int minutes) =>
+            new(name, name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) ? "LOG file" : "File", RemotePaths.Size(bytes), t.AddMinutes(-minutes), "A", RemotePaths.Combine(path, name), false, bytes);
+        return
+        [
+            new("SMSCache", "Folder", "", t.AddDays(-12), "", RemotePaths.Combine(path, "SMSCache"), true, 0),
+            F("AppDiscovery.log", 1_245_184, 3), F("AppEnforce.log", 884_736, 9), F("CAS.log", 512_000, 41), F("ccmexec.log", 2_621_440, 1),
+            F("ContentTransferManager.log", 331_776, 41), F("DataTransferService.log", 1_048_576, 40), F("execmgr.log", 204_800, 120),
+            F("LocationServices.log", 716_800, 15), F("PolicyAgent.log", 1_572_864, 6), F("UpdatesDeployment.log", 942_080, 25),
+            F("WUAHandler.log", 286_720, 26),
+        ];
+    }
+
+    public static List<RegistryRow> Registry(string path)
+    {
+        var p = RegPath.Parse(path);
+        RegistryRow K(string name) => new(name, "Key", "", p.Child(name).ToString(), true, null);
+        RegistryRow V(string name, RegKind kind, object value) =>
+            new(name, RegistryText.KindName(kind), RegistryText.Format(kind, value), p.ToString(), false, kind, RegistryText.EditText(kind, value));
+        return
+        [
+            K("Compliance"), K("Inventory"), K("Software Distribution"), K("Status"),
+            V("(Default)", RegKind.String, "") with { Data = "(value not set)" },
+            V("AssignedSiteCode", RegKind.String, "ABC"),
+            V("ClientAlwaysOnInternet", RegKind.DWord, 0u),
+            V("LastInstallTime", RegKind.QWord, 134088211200000000UL),
+            V("ProductVersion", RegKind.String, "5.00.9132.1011"),
+            V("SmsSlp", RegKind.MultiString, new[] { "SCCM01.contoso.com", "SCCM02.contoso.com" }),
+            V("Signature", RegKind.Binary, new byte[] { 0x41, 0x5a, 0x52, 0x00, 0x01, 0x02, 0xfe }),
+        ];
+    }
+
+    public static List<EventRow> Events(string log)
+    {
+        var t = new DateTime(2026, 12, 3, 9, 30, 0);
+        EventRow E(int min, string level, string source, int id, string msg) => new(t.AddMinutes(-min), level, source, id, EventQueryBuilder.FirstLine(msg), msg, log);
+        return
+        [
+            E(2, "Error", "Service Control Manager", 7031, "The Print Spooler service terminated unexpectedly. It has done this 1 time(s). The following corrective action will be taken in 5000 milliseconds: Restart the service."),
+            E(14, "Warning", "Microsoft-Windows-Time-Service", 129, "NtpClient was unable to set a domain peer to use as a time source because of discovery error."),
+            E(31, "Error", "Microsoft-Windows-WindowsUpdateClient", 20, "Installation Failure: Windows failed to install the following update with error 0x80070643: 2026-11 .NET 10.0.1 Security Update."),
+            E(58, "Warning", "Microsoft-Windows-DNS-Client", 1014, "Name resolution for the name wpad timed out after none of the configured DNS servers responded."),
+            E(75, "Critical", "Microsoft-Windows-Kernel-Power", 41, "The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly."),
+            E(122, "Warning", "Microsoft-Windows-DNS-Client", 1014, "Name resolution for the name contoso.com timed out after none of the configured DNS servers responded."),
+            E(190, "Error", "Service Control Manager", 7000, "The Contoso Agent service failed to start due to the following error: The system cannot find the file specified."),
+            E(260, "Warning", "Microsoft-Windows-GroupPolicy", 1085, "Windows failed to apply the Group Policy Drive Maps settings."),
+            E(300, "Warning", "Microsoft-Windows-DNS-Client", 1014, "Name resolution for the name sccm01.contoso.com timed out."),
+        ];
+    }
+
+    public static List<EventLogInfoRow> EventLogs() =>
+    [
+        new("System", 41_208, "20 MB", new DateTime(2026, 12, 3, 9, 28, 0), true),
+        new("Application", 18_904, "20 MB", new DateTime(2026, 12, 3, 9, 27, 0), true),
+        new("Security", 120_334, "128 MB", new DateTime(2026, 12, 3, 9, 30, 0), true),
+        new("Microsoft-Windows-TaskScheduler/Operational", 9_812, "10 MB", new DateTime(2026, 12, 3, 9, 15, 0), true),
+        new("Microsoft-Windows-WindowsUpdateClient/Operational", 2_115, "1 MB", new DateTime(2026, 12, 3, 8, 59, 0), true),
+    ];
 }

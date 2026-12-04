@@ -65,11 +65,17 @@
           <StackPanel x:Name="ActionBar" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"/>
         </Grid>
       </DockPanel>
+      <WrapPanel x:Name="FilterBar" DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="Collapsed"/>
       <ScrollViewer x:Name="ChartScroller" DockPanel.Dock="Top" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <StackPanel x:Name="ChartHost" Orientation="Horizontal"/>
       </ScrollViewer>
+      <!-- Details pane (pages with Details): selected row's full text under the grid. -->
+      <Grid x:Name="DetailsHost" DockPanel.Dock="Bottom" Visibility="Collapsed" Height="110" Margin="0,10,0,0">
+        <TextBox x:Name="DetailsText" IsReadOnly="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                 FontFamily="Cascadia Mono, Consolas" FontSize="12.5"/>
+      </Grid>
       <Grid>
-        <DataGrid x:Name="Grid" AutoGeneratingColumn="Grid_AutoGeneratingColumn" SelectionChanged="Grid_SelectionChanged"/>
+        <DataGrid x:Name="Grid" AutoGeneratingColumn="Grid_AutoGeneratingColumn" SelectionChanged="Grid_SelectionChanged" MouseDoubleClick="Grid_MouseDoubleClick"/>
         <Border x:Name="Overlay" Background="{DynamicResource SurfaceBrush}" Opacity="0.92" Visibility="Collapsed">
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="320">
             <ProgressBar IsIndeterminate="True" Height="4" Foreground="{StaticResource AccentBrush}" BorderThickness="0" Background="Transparent"/>
