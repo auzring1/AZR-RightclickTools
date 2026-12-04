@@ -43,14 +43,14 @@ Describe 'Client action list' {
 
 Describe 'Action manifest (schema v2)' {
     It 'is schema version 2' { $script:Manifest.SchemaVersion | Should -Be 2 }
-    It 'has a handler for every action id' {
-        InModuleScope AZR.RightClickTools -Parameters @{ ids = $script:AllActions.Id } {
+    It 'has a handler for every action id (except AppOnly actions, which live in AZR.exe)' {
+        InModuleScope AZR.RightClickTools -Parameters @{ ids = @($script:AllActions | Where-Object { -not $_.AppOnly }).Id } {
             $table = Get-AZRActionTable
             foreach ($id in $ids) { $table.ContainsKey($id) | Should -BeTrue -Because $id }
         }
     }
     It 'has a handler scope for every declared target' {
-        InModuleScope AZR.RightClickTools -Parameters @{ actions = $script:AllActions } {
+        InModuleScope AZR.RightClickTools -Parameters @{ actions = @($script:AllActions | Where-Object { -not $_.AppOnly }) } {
             $table = Get-AZRActionTable
             foreach ($a in $actions) {
                 foreach ($t in $a.Targets) { $table[$a.Id].ContainsKey($t) | Should -BeTrue -Because "$($a.Id) declares target $t" }
@@ -75,8 +75,26 @@ Describe 'Action manifest (schema v2)' {
             if ($a.Risk -eq 'Secret') { $a.Targets | Should -Not -Contain 'Collection' -Because $a.Id }
         }
     }
-    It 'targets only nodes that exist and have a GUID' {
-        foreach ($a in $script:AllActions) { foreach ($t in $a.Targets) { $script:Nodes[$t].Guid | Should -Not -BeNullOrEmpty -Because "$($a.Id) -> $t" } }
+    It 'targets only nodes that exist, and each node either has a GUID or is marked Planned' {
+        foreach ($a in $script:AllActions) {
+            foreach ($t in $a.Targets) {
+                $script:Nodes.ContainsKey($t) | Should -BeTrue -Because "$($a.Id) -> $t"
+                ($script:Nodes[$t].Guid -or $script:Nodes[$t].Planned) | Should -BeTrue -Because "$($a.Id) -> $t"
+            }
+        }
+    }
+    It 'gives every App action on a non-device node an AppArgs template, and AppOnly actions an App page' {
+        foreach ($a in $script:AllActions) {
+            if ($a.AppOnly) { $a.App | Should -Not -BeNullOrEmpty -Because $a.Id }
+            if ($a.App) { foreach ($t in $a.Targets) { if ($t -ne 'Device') { $script:Nodes[$t].AppArgs | Should -Not -BeNullOrEmpty -Because "$($a.Id) -> $t" } } }
+        }
+    }
+    It 'uses only placeholders its node supports in AppArgs' {
+        foreach ($n in $script:Nodes.Keys) {
+            $node = $script:Nodes[$n]
+            if (-not $node.AppArgs) { continue }
+            foreach ($m in [regex]::Matches($node.AppArgs, '##SUB:([^#]+)##')) { $node.Placeholders | Should -Contain $m.Groups[1].Value -Because $n }
+        }
     }
     It 'uses only placeholders its node supports' {
         foreach ($n in $script:Nodes.Keys) {

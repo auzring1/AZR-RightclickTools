@@ -4,6 +4,7 @@
 #   Risk        Read (default) | Change | Destructive | Secret   - drives confirmation and audit (see docs\ARCHITECTURE.md)
 #   Confirm     Auto (default) | None  - None skips the single-device Yes/No prompt for harmless Change actions
 #   Requires    optional: AD, Graph, AdminSvc, ConfigMgrModule, SmsProvider (prerequisites shown in the docs and errors)
+#   AppOnly     optional: true when there is no PowerShell fallback, so the item is only generated when AZR.exe is installed
 #   Ui          optional: None | Grid | Window:<name>
 #   App         optional: page of the C# desktop app (AZR.exe) that replaces the PowerShell window when the app is installed
 @{
@@ -91,6 +92,24 @@
                 @{ Id = 'RemoteFileExplorer'; Name = 'Remote File Explorer';    Targets = 'Device'; Risk = 'Read'; Ui = 'Window:FileExplorer'; App = 'files'; Description = 'Browse the device through its admin shares: open, download, upload, rename and delete files, with the client logs one click away.' }
                 @{ Id = 'RemoteRegistry';     Name = 'Remote Registry';         Targets = 'Device'; Risk = 'Read'; Ui = 'Window:Registry'; App = 'registry'; Description = 'Browse and edit the device registry over CIM: values, new keys and values, delete.' }
                 @{ Id = 'EventLog';           Name = 'Event Viewer';            Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'events'; Description = 'System, Application, Security and Setup events filtered by level and time, plus every other log on the device.' }
+            )
+        }
+        @{
+            Name = 'User Tools'
+            Actions = @(
+                @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state, groups, primary devices and user collections, with unlock, enable, disable, force password change and add to collection.' }
+            )
+        }
+        @{
+            Name = 'Application Tools'
+            Actions = @(
+                @{ Id = 'ApplicationDeployments'; Name = 'Deployments'; Targets = 'Application'; Risk = 'Read'; Ui = 'Window:ApplicationDeployments'; App = 'app'; AppOnly = $true; Description = 'Where the application is deployed and how many devices installed it, are in progress, failed or are unknown.' }
+            )
+        }
+        @{
+            Name = 'Distribution Point Tools'
+            Actions = @(
+                @{ Id = 'DistributionPointContent'; Name = 'Content on this Distribution Point'; Targets = 'DistributionPoint'; Risk = 'Read'; Ui = 'Window:DistributionPointContent'; App = 'dp'; AppOnly = $true; Description = 'All content on the distribution point with its state, failed items first, and a redistribute action.' }
             )
         }
     )

@@ -280,3 +280,116 @@ public class DashboardLaunchTests
     [Fact]
     public void Device_pages_do_not_need_a_site() => Assert.False(LaunchOptions.NeedsSite(AzrPage.SystemInfo));
 }
+
+public class ObjectNameTests
+{
+    [Theory]
+    [InlineData(@"CONTOSO\jdoe")]
+    [InlineData("jdoe")]
+    [InlineData("jane.doe@contoso.com")]
+    [InlineData(@"corp.contoso.com\svc-app$")]
+    public void Users_accepted(string v) => Assert.Equal(v, ObjectNames.User(v));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(@"CONTOSO\")]
+    [InlineData("a)(objectClass=*")]
+    [InlineData(@"a'b")]
+    [InlineData("a b")]
+    public void Users_rejected(string v) => Assert.Throws<ArgumentException>(() => ObjectNames.User(v));
+
+    [Fact]
+    public void Sam_name_drops_the_domain()
+    {
+        Assert.Equal("jdoe", ObjectNames.SamName(@"CONTOSO\jdoe"));
+        Assert.Equal("jdoe", ObjectNames.SamName("jdoe"));
+    }
+
+    [Fact]
+    public void Wql_backslashes_are_doubled() => Assert.Equal(@"'CONTOSO\\jdoe'", ObjectNames.WqlWithBackslashes(@"CONTOSO\jdoe"));
+
+    [Fact]
+    public void Wql_with_quotes_is_refused() => Assert.Throws<ArgumentException>(() => ObjectNames.WqlWithBackslashes("a'b"));
+
+    [Theory]
+    [InlineData("Chrome 147")]
+    [InlineData("Microsoft 365 Apps (x64)")]
+    public void Application_names_accepted(string v) => Assert.Equal(v, ObjectNames.Application(v));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Bob's App")]
+    [InlineData("a\nb")]
+    public void Application_names_rejected(string v) => Assert.Throws<ArgumentException>(() => ObjectNames.Application(v));
+
+    [Fact]
+    public void Ldap_special_characters_are_escaped() => Assert.Equal(@"a\2a\28b\29\5cc", ObjectNames.LdapEscape(@"a*(b)\c"));
+}
+
+public class UserAccountTests
+{
+    [Fact]
+    public void Disabled_wins_over_locked() => Assert.Equal("Disabled", UserAccount.State(0x202, 1));
+
+    [Fact]
+    public void Locked_out() => Assert.Equal("Locked out", UserAccount.State(0x200, 133_000_000_000_000_000));
+
+    [Fact]
+    public void Enabled_when_lockout_time_is_zero() => Assert.Equal("Enabled", UserAccount.State(0x200, 0));
+
+    [Fact]
+    public void Enable_and_disable_only_touch_the_disabled_bit()
+    {
+        Assert.Equal(0x10202, UserAccount.WithEnabled(0x10200, false));
+        Assert.Equal(0x10200, UserAccount.WithEnabled(0x10202, true));
+    }
+
+    [Fact]
+    public void Flags_are_listed() => Assert.Equal("Password never expires, Smart card required", UserAccount.Flags(0x10000 | 0x40000));
+}
+
+public class AppDeploymentTests
+{
+    [Fact]
+    public void Percent_and_purpose()
+    {
+        var r = AppDeployments.Build("All Workstations", 1, 200, 150, 20, 10, 20, null);
+        Assert.Equal("Required", r.Purpose);
+        Assert.Equal(75.0, r.CompliancePercent);
+    }
+
+    [Fact]
+    public void Empty_deployment_is_zero() => Assert.Equal(0, AppDeployments.Build("c", 2, 0, 0, 0, 0, 0, null).CompliancePercent);
+
+    [Fact]
+    public void Dp_matching_handles_short_and_full_names()
+    {
+        const string nal = "[\"Display=\\\\DP01.contoso.com\\\"]MSWNET:[\"SMS_SiteCode=ABC\"]\\\\DP01.contoso.com\\";
+        Assert.True(DpContent.IsServer(nal, "DP01"));
+        Assert.True(DpContent.IsServer(nal, "dp01.contoso.com"));
+        Assert.False(DpContent.IsServer(nal, "DP0"));
+        Assert.False(DpContent.IsServer(nal, "DP02"));
+    }
+}
+
+public class ObjectLaunchTests
+{
+    [Fact]
+    public void User_page_parses() => Assert.Equal(@"CONTOSO\jdoe", LaunchOptions.Parse(["--page", "user", "--user", @"CONTOSO\jdoe"]).User);
+
+    [Fact]
+    public void Application_and_dp_pages_parse()
+    {
+        Assert.Equal("Chrome", LaunchOptions.Parse(["--page", "app", "--app", "Chrome"]).Application);
+        Assert.Equal("DP01", LaunchOptions.Parse(["--page", "dp", "--dp", "DP01"]).DistributionPointName);
+    }
+
+    [Theory]
+    [InlineData("user")]
+    [InlineData("app")]
+    [InlineData("dp")]
+    public void Object_pages_need_their_object(string page) => Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", page]));
+
+    [Fact]
+    public void Bad_user_is_rejected() => Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "user", "--user", "a)(b"]));
+}

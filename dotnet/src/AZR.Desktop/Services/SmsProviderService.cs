@@ -145,4 +145,65 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
         }
         return rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }, ct);
+
+    // ---- users ----
+
+    public Task<List<UserDeviceRow>> UserDevicesAsync(string user, CancellationToken ct) => With(c =>
+    {
+        var names = c.Query(Ns, "SMS_UserMachineRelationship", ct, $"UniqueUserName = {ObjectNames.WqlWithBackslashes(ObjectNames.User(user))} AND IsActive = 1");
+        return names.Select(i => new UserDeviceRow(i.Str("ResourceName") ?? i.Str("MachineName") ?? i.Str("ResourceID") ?? "?", UserAccount.Relationship(i.Int("Types")),
+                i.Get("IsActive") is true or 1 ? "Yes" : "No", i.Date("CreationTime"), i.Str("ResourceID")))
+            .OrderBy(d => d.Device, StringComparer.OrdinalIgnoreCase).ToList();
+    }, ct);
+
+    private CimInstance UserResource(CimClient c, string user, CancellationToken ct) =>
+        c.Query(Ns, "SMS_R_User", ct, $"UniqueUserName = {ObjectNames.WqlWithBackslashes(ObjectNames.User(user))}").FirstOrDefault()
+        ?? throw new InvalidOperationException($"{user} is not a ConfigMgr user resource (user discovery has not found the account).");
+
+    /// <summary>User collections with a Yes/No for whether the user is a member.</summary>
+    public Task<List<UserCollectionRow>> UserCollectionsAsync(string user, CancellationToken ct) => With(c =>
+    {
+        var id = UserResource(c, user, ct).Long("ResourceID") ?? 0;
+        var member = c.Query(Ns, "SMS_FullCollectionMembership", ct, $"ResourceID = {id.ToString(System.Globalization.CultureInfo.InvariantCulture)}")
+            .Select(i => i.Str("CollectionID") ?? string.Empty).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return c.Query(Ns, "SMS_Collection", ct, "CollectionType = 1")
+            .Select(i => new UserCollectionRow(i.Str("Name") ?? "?", member.Contains(i.Str("CollectionID") ?? string.Empty) ? "Yes" : "No", i.Int("MemberCount") ?? 0, i.Str("CollectionID") ?? string.Empty))
+            .OrderByDescending(r => r.Member).ThenBy(r => r.Collection, StringComparer.OrdinalIgnoreCase).ToList();
+    }, ct);
+
+    /// <summary>Adds the user to a collection with a direct membership rule. Query-based collections cannot take direct rules.</summary>
+    public Task AddUserToCollectionAsync(string user, UserCollectionRow row, CancellationToken ct) => With(c =>
+    {
+        var id = Validation.CollectionId(row.CollectionId);
+        var resource = UserResource(c, user, ct);
+        var collection = c.Query(Ns, "SMS_Collection", ct, $"CollectionID = '{id}'").FirstOrDefault()
+            ?? throw new InvalidOperationException($"Collection {id} no longer exists. Refresh the list.");
+        var rule = new CimInstance("SMS_CollectionRuleDirect");
+        rule.CimInstanceProperties.Add(CimProperty.Create("ResourceClassName", "SMS_R_User", CimType.String, CimFlags.None));
+        rule.CimInstanceProperties.Add(CimProperty.Create("ResourceID", (uint)(resource.Long("ResourceID") ?? 0), CimType.UInt32, CimFlags.None));
+        rule.CimInstanceProperties.Add(CimProperty.Create("RuleName", ObjectNames.User(user), CimType.String, CimFlags.None));
+        if (row.Member == "Yes") throw new InvalidOperationException($"{user} is already a member of {row.Collection}.");
+        c.InvokeOn(Ns, collection, "AddMembershipRule", [CimMethodParameter.Create("collectionRule", rule, CimType.Instance, CimFlags.In)]);
+    }, ct);
+
+    // ---- applications ----
+
+    public Task<List<AppDeploymentRow>> ApplicationDeploymentsAsync(string app, CancellationToken ct) => With(c => c.Query(Ns, "SMS_DeploymentSummary", ct,
+            $"FeatureType = 1 AND SoftwareName = {DeviceText.WqlLiteral(ObjectNames.Application(app))}")
+        .Select(i => AppDeployments.Build(i.Str("CollectionName") ?? "?", i.Int("DeploymentIntent"), i.Int("NumberTargeted") ?? 0, i.Int("NumberSuccess") ?? 0,
+            i.Int("NumberInProgress") ?? 0, i.Int("NumberErrors") ?? 0, (i.Int("NumberUnknown") ?? 0) + (i.Int("NumberOther") ?? 0), i.Date("EnforcementDeadline")))
+        .OrderBy(d => d.Purpose).ThenBy(d => d.Collection, StringComparer.OrdinalIgnoreCase).ToList(), ct);
+
+    // ---- one distribution point ----
+
+    /// <summary>All content on one distribution point, failed first.</summary>
+    public Task<List<ContentRow>> DistributionPointContentAsync(string dp, CancellationToken ct) => With(c =>
+    {
+        var names = c.TryQuery(Ns, "SMS_PackageBaseclass", ct).Where(p => p.Str("PackageID") is not null)
+            .GroupBy(p => p.Str("PackageID")!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Str("Name") ?? g.Key, StringComparer.OrdinalIgnoreCase);
+        return Summaries(c, ct).Where(s => DpContent.IsServer(s.Nal, dp))
+            .Select(s => new ContentRow(ContentDashboard.ServerName(s.Nal), s.PackageId, names.GetValueOrDefault(s.PackageId) ?? s.PackageId,
+                ContentDashboard.StateText(s.State), s.Detail ?? string.Empty, s.Updated, s.Nal, s.State))
+            .OrderBy(r => ContentDashboard.IsFailed(r.StateCode) ? 0 : r.StateCode == 0 ? 2 : 1).ThenBy(r => r.Package, StringComparer.OrdinalIgnoreCase).ToList();
+    }, ct);
 }

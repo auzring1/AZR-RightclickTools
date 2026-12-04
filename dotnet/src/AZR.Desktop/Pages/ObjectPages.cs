@@ -1,0 +1,67 @@
+using System.Collections;
+using Azr.Core;
+using Azr.Desktop.Services;
+using Azr.Desktop.Shell;
+
+namespace Azr.Desktop.Pages;
+
+/// <summary>Windows for one user, one application and one distribution point (the console's User, Application and DP nodes).</summary>
+public static class ObjectPages
+{
+    private static Func<CancellationToken, Task<IList>> Rows<T>(Func<CancellationToken, Task<List<T>>> load) => async ct => await load(ct);
+
+    private static Func<CancellationToken, Task<IList>> Demo<T>(Func<List<T>> rows) => async ct => { await Task.Delay(150, ct); return rows(); };
+
+    private static Task Pretend(CancellationToken ct) => Task.Delay(400, ct);
+
+    private static string Where(SiteConnection? site) => site is null ? "Demo data: nothing is contacted" : $"Site {site.SiteCode} on {site.Server}";
+
+    public static ShellWindow User(string user, SiteConnection? site, bool demo)
+    {
+        var ad = new UserService(user);
+        var sms = site is null ? null : new SmsProviderService(site);
+        RowAction Account(string label, Risk risk, Func<CancellationToken, Task> run) =>
+            new(label, risk, (_, ct) => demo ? Pretend(ct) : run(ct), NeedsSelection: false);
+        PageDefinition[] pages =
+        [
+            new("Account", Glyphs.Person, demo ? Demo(DemoData.UserOverview) : Rows(ad.OverviewAsync), Actions:
+            [
+                Account("Unlock account", Risk.Change, ad.UnlockAsync),
+                Account("Enable account", Risk.Change, ct => ad.SetEnabledAsync(true, ct)),
+                Account("Disable account", Risk.Destructive, ct => ad.SetEnabledAsync(false, ct)),
+                Account("Force password change", Risk.Change, ad.ForcePasswordChangeAsync),
+            ]),
+            new("Groups", Glyphs.People, demo ? Demo(DemoData.UserGroups) : Rows(ad.GroupsAsync), EmptyText: "The user is not a member of any group besides the primary group."),
+            new("Devices", Glyphs.Computer, demo ? Demo(DemoData.UserDevices) : Rows(ct => sms!.UserDevicesAsync(user, ct)), EmptyText: "No primary devices are recorded for this user."),
+            new("Collections", Glyphs.List, demo ? Demo(DemoData.UserCollections) : Rows(ct => sms!.UserCollectionsAsync(user, ct)), Actions:
+            [
+                new RowAction("Add to collection", Risk.Change, demo ? (_, ct) => Pretend(ct) : (r, ct) => sms!.AddUserToCollectionAsync(user, (UserCollectionRow)r, ct)),
+            ], EmptyText: "There are no user collections."),
+        ];
+        return new ShellWindow($"User - {user}", $"Account details from Active Directory and device and collection links from ConfigMgr. {Where(site)}.", pages, [user]);
+    }
+
+    public static ShellWindow Application(string app, SiteConnection? site, bool demo)
+    {
+        var sms = site is null ? null : new SmsProviderService(site);
+        PageDefinition[] pages =
+        [
+            new("Deployments", Glyphs.Apps, demo ? Demo(DemoData.AppDeployments) : Rows(ct => sms!.ApplicationDeploymentsAsync(app, ct)),
+                Charts: r => AppDeployments.Charts(r.Cast<AppDeploymentRow>().ToList()), EmptyText: "This application has no deployments."),
+        ];
+        return new ShellWindow($"Application - {app}", $"Where the application is deployed and how it is going. {Where(site)}.", pages, [app]);
+    }
+
+    public static ShellWindow DistributionPoint(string dp, SiteConnection? site, bool demo)
+    {
+        var sms = site is null ? null : new SmsProviderService(site);
+        PageDefinition[] pages =
+        [
+            new("Content", Glyphs.Network, demo ? Demo(DemoData.DpContent) : Rows(ct => sms!.DistributionPointContentAsync(dp, ct)),
+                Charts: r => DpContent.Charts(r.Cast<ContentRow>().ToList()),
+                Actions: [new RowAction("Redistribute", Risk.Change, demo ? (_, ct) => Pretend(ct) : (r, ct) => sms!.RedistributeAsync((ContentRow)r, ct))],
+                EmptyText: "No content is targeted at this distribution point."),
+        ];
+        return new ShellWindow($"Distribution Point - {dp}", $"Content on this distribution point, failed items first. {Where(site)}.", pages, [dp]);
+    }
+}

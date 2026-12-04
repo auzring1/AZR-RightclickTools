@@ -280,4 +280,54 @@ public static class DemoData
         }
         return rows.OrderBy(r => r.Name).ToList();
     }
+
+    // ---------- user, application and distribution point windows ----------
+
+    public static List<InfoRow> UserOverview() =>
+    [
+        new("Account", "Name", "Jordan Rivera"), new("Account", "Sign-in name", "jrivera"), new("Account", "UPN", "jordan.rivera@contoso.com"),
+        new("Account", "State", "Locked out"), new("Account", "Options", "None"),
+        new("Account", "Distinguished name", "CN=Jordan Rivera,OU=Staff,DC=contoso,DC=com"),
+        new("Sign-in", "Last logon (replicated)", "12/3/2026 4:41 PM"), new("Sign-in", "Password last set", "11/2/2026 9:15 AM"),
+        new("Sign-in", "Account expires", "Never"), new("Sign-in", "Locked out since", "12/4/2026 8:02 AM"),
+        new("Contact", "Email", "jordan.rivera@contoso.com"), new("Contact", "Phone", "+1 555 0142"),
+        new("Contact", "Title", "Finance Analyst"), new("Contact", "Department", "Finance"), new("Contact", "Manager", "Sam Okafor"),
+    ];
+
+    public static List<InfoRow> UserGroups() =>
+    [
+        new("Member of", "Domain Users", "CN=Domain Users,CN=Users,DC=contoso,DC=com"),
+        new("Member of", "Finance Staff", "CN=Finance Staff,OU=Groups,DC=contoso,DC=com"),
+        new("Member of", "VPN Users", "CN=VPN Users,OU=Groups,DC=contoso,DC=com"),
+        new("Member of", "SAP Finance", "CN=SAP Finance,OU=Groups,DC=contoso,DC=com"),
+    ];
+
+    public static List<UserDeviceRow> UserDevices() =>
+    [
+        new("FIN-LT-0042", "Primary device", "Yes", new DateTime(2026, 6, 14, 10, 0, 0), "16777401"),
+        new("FIN-DT-0107", "Primary device (automatic)", "Yes", new DateTime(2026, 9, 2, 8, 30, 0), "16777455"),
+    ];
+
+    public static List<UserCollectionRow> UserCollections() =>
+    [
+        new("Finance Users", "Yes", 64, "ABC00210"), new("All Users", "Yes", 1840, "ABC00200"),
+        new("Pilot Users", "No", 120, "ABC00230"), new("VIP Users", "No", 18, "ABC00240"),
+    ];
+
+    public static List<AppDeploymentRow> AppDeployments() =>
+    [
+        Azr.Core.AppDeployments.Build("All Workstations", 1, 1240, 1175, 38, 9, 18, new DateTime(2026, 12, 12, 18, 0, 0)),
+        Azr.Core.AppDeployments.Build("Pilot Group", 2, 120, 96, 14, 2, 8, null),
+        Azr.Core.AppDeployments.Build("Finance Users", 2, 64, 51, 4, 1, 8, null),
+    ];
+
+    public static List<ContentRow> DpContent() =>
+    [
+        new("DP02.contoso.com", "ABC00102", "Windows 11 24H2 Feature Update", "Install failed", "Hash mismatch for the package", new DateTime(2026, 12, 3, 4, 10, 0), "demo-1", 3),
+        new("DP02.contoso.com", "ABC00311", "Google Chrome 147", "Install retrying", "Waiting for the source", new DateTime(2026, 12, 4, 6, 0, 0), "demo-1", 2),
+        new("DP02.contoso.com", "ABC00205", "Microsoft 365 Apps", "Install pending", "Queued, 4 GB", new DateTime(2026, 12, 4, 5, 15, 0), "demo-1", 1),
+        new("DP02.contoso.com", "ABC00044", "Boot Image x64", "Installed", string.Empty, new DateTime(2026, 11, 28, 9, 0, 0), "demo-1", 0),
+        new("DP02.contoso.com", "ABC00051", "Configuration Manager Client Package", "Installed", string.Empty, new DateTime(2026, 11, 28, 9, 0, 0), "demo-1", 0),
+        new("DP02.contoso.com", "ABC00188", "Adobe Acrobat Reader DC", "Installed", string.Empty, new DateTime(2026, 12, 1, 7, 45, 0), "demo-1", 0),
+    ];
 }

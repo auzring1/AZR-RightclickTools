@@ -62,5 +62,14 @@ The dashboards read the SMS Provider, so class and property names below are the 
 - [ ] **Content Distribution Monitor**: `SMS_PackageStatusDistPointsSummarizer` state codes (0 installed, 1 pending, 2 retrying, 3 failed) match the console; *Redistribute* sets `SMS_DistributionPoint.RefreshNow` and the console shows the content in progress again
 - [ ] **Hardware and Firmware Audit**: `SMS_G_System_FIRMWARE` (UEFI, SecureBoot) and `SMS_G_System_TPM` are in hardware inventory; chassis, manufacturer and BIOS date look right, and devices without the classes show "Unknown"
 
+## 8. User, Application and Distribution Point tools (AZR.exe)
+Run `AZR.exe --page user --user DOMAIN\name`, `--page app --app "<application name>"` and `--page dp --dp <server>` first; the console menu items stay off until the node GUIDs are known.
+- [ ] `tools\Get-AZRConsoleNodes.ps1` on a console with the User, Application and Distribution Point nodes: note each node GUID and the placeholders it shows. Send them back; `src\Nodes.psd1` has the planned `UniqueUserName`, `LocalizedDisplayName` and `Name` placeholders as guesses
+- [ ] **User**: Account shows state, options and dates matching *Active Directory Users and Computers*; Groups matches `memberOf`; *Unlock account* clears a lockout; *Disable account* and *Enable account* flip the disabled flag and keep other options; *Force password change* makes the next sign-in ask for a new password
+- [ ] **User, Devices**: `SMS_UserMachineRelationship` property names (`ResourceName`, `Types`, `CreationTime`) are right and the list matches the console's *User Device Affinity*
+- [ ] **User, Collections**: `SMS_FullCollectionMembership` by `ResourceID` shows the right Yes and No; *Add to collection* adds a direct rule (refused for query-based collections) and the member appears after the next evaluation
+- [ ] **Application**: `SMS_DeploymentSummary` with `FeatureType = 1` and `SoftwareName` returns the deployments you see in the console, with matching counts and Required or Available
+- [ ] **Distribution Point**: content for the named server matches *Content Status*; *Redistribute* queues the content again
+
 ## Known assumptions to confirm
 Node GUIDs and `ResourceID`/`CollectionID` placeholders; `SMS_Client.RepairClient` method name; client cache classes under `root\ccm\SoftMgmtAgent`; status message severity bits; Graph endpoints `informationProtection/bitlocker/recoveryKeys` and `directory/deviceLocalCredentials`; tab loaders run on the UI thread, so large tabs freeze the window until loaded.
