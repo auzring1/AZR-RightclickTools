@@ -41,8 +41,8 @@
     <DockPanel Margin="18,14,18,14">
       <!-- Address bar -->
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-        <Button x:Name="BackButton" DockPanel.Dock="Left" Content="&#xE72B;" FontFamily="{StaticResource IconFont}" Padding="11,7" ToolTip="Back" Click="Back_Click"/>
-        <Button x:Name="UpButton" DockPanel.Dock="Left" Content="&#xE74A;" FontFamily="{StaticResource IconFont}" Padding="11,7" Margin="6,0,8,0" ToolTip="Up one level" Click="Up_Click"/>
+        <Button x:Name="BackButton" DockPanel.Dock="Left" Content="&#x2190;" FontSize="16" Padding="12,5" ToolTip="Back" Click="Back_Click"/>
+        <Button x:Name="UpButton" DockPanel.Dock="Left" Content="&#x2191;" FontSize="16" Padding="12,5" Margin="6,0,8,0" ToolTip="Up one level" Click="Up_Click"/>
         <Button DockPanel.Dock="Right" Content="Refresh" Margin="8,0,0,0" Click="Refresh_Click"/>
         <Button DockPanel.Dock="Right" Content="Go" Margin="8,0,0,0" Click="Go_Click"/>
         <TextBox x:Name="PathBox" KeyDown="PathBox_KeyDown" FontFamily="Cascadia Mono, Consolas"/>
