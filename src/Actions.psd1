@@ -97,7 +97,7 @@
         @{
             Name = 'User Tools'
             Actions = @(
-                @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state, groups, primary devices and user collections, with unlock, enable, disable, force password change and add to collection.' }
+                @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state, groups, primary devices and user collections, with unlock, enable, disable, expire password and add to collection.' }
             )
         }
         @{
