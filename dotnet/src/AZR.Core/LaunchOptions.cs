@@ -28,9 +28,10 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
                 case "server": server = Validation.ComputerName(Next()); break;
                 case "namespace": siteCode = Validation.SiteCodeFromNamespace(Next()); break;
                 case "sitecode": siteCode = Validation.SiteCode(Next()); break;
-                case "user": user = ObjectNames.User(Next()); break;
-                case "app": app = ObjectNames.Application(Next()); break;
-                case "dp": dp = Validation.ComputerName(Next()); break;
+                // user, app and dp may be repeated with different console placeholders; the first one the console filled in wins.
+                case "user": { var v = Next(); if (user is null && !IsUnfilled(v)) user = ObjectNames.User(v); break; }
+                case "app": { var v = Next(); if (app is null && !IsUnfilled(v)) app = ObjectNames.Application(v); break; }
+                case "dp": { var v = Next(); if (dp is null && !IsUnfilled(v)) dp = Validation.ComputerName(v); break; }
                 case "demo": demo = true; break;
                 case "screenshot":
                     shot = Next();
@@ -40,11 +41,17 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
             }
         }
         if (NeedsComputer(page) && computer is null) throw new ArgumentException("--computer is required for this page.");
-        if (page == AzrPage.User && user is null) throw new ArgumentException("--user is required for this page.");
-        if (page == AzrPage.Application && app is null) throw new ArgumentException("--app is required for this page.");
-        if (page == AzrPage.DistributionPoint && dp is null) throw new ArgumentException("--dp is required for this page.");
+        if (page == AzrPage.User && user is null) throw new ArgumentException(Missing("--user", "user"));
+        if (page == AzrPage.Application && app is null) throw new ArgumentException(Missing("--app", "application"));
+        if (page == AzrPage.DistributionPoint && dp is null) throw new ArgumentException(Missing("--dp", "distribution point"));
         return new LaunchOptions(page, computer, server, siteCode, demo, shot, user, app, dp);
     }
+
+    /// <summary>True for a console placeholder the console did not replace, such as <c>##SUB:Name##</c>.</summary>
+    public static bool IsUnfilled(string value) => value.Contains("##SUB:", StringComparison.Ordinal);
+
+    private static string Missing(string option, string what) =>
+        $"{option} is required for this page. When this was started from the console, the console did not pass the {what} (the placeholder names for this node are unconfirmed); open it with {option} instead.";
 
     /// <summary>Pages that act on one device and need --computer.</summary>
     public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps or AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware or AzrPage.User or AzrPage.Application or AzrPage.DistributionPoint);

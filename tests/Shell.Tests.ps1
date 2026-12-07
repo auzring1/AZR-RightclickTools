@@ -167,27 +167,29 @@ Describe 'Desktop app launch from the console menu' {
 Describe 'Console menu for the User, Application and Distribution Point nodes' {
     BeforeAll {
         $script:Tool = Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1'
-        $script:UserGuid = '11111111-2222-3333-4444-555555555555'
-        $text = (Get-Content -Raw (Join-Path $script:Root 'src\Nodes.psd1')) -replace '(?s)(User\s+= @\{ Guid = )\$null', "`$1'$($script:UserGuid)'"
-        $script:NodesFile = Join-Path $TestDrive 'Nodes.psd1'
-        Set-Content -LiteralPath $script:NodesFile -Value $text -Encoding UTF8
+        $script:Nodes = Import-PowerShellDataFile (Join-Path $script:Root 'src\Nodes.psd1')
     }
-    It 'writes nothing for planned nodes whose GUID is not known' {
-        $out = Join-Path $TestDrive 'planned'
+    It 'writes the AZR.exe-only items to every folder of those nodes when the app is installed' {
+        $out = Join-Path $TestDrive 'withApp'
         & $script:Tool -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
-        (Get-ChildItem $out -Directory).Name | Should -Not -Contain $script:UserGuid
+        $dirs = (Get-ChildItem $out -Directory).Name
+        foreach ($n in 'User', 'Application', 'DistributionPoint') {
+            foreach ($g in @($script:Nodes[$n].Guid) + @($script:Nodes[$n].AlsoGuids)) { $dirs | Should -Contain $g -Because "$n -> $g" }
+        }
+        $user = [xml](Get-Content -Raw (Join-Path $out "$($script:Nodes.User.Guid)\AZR-RightClickTools.xml"))
+        $item = $user.SelectNodes('//ActionDescription[@DisplayName="User Information"]') | Select-Object -First 1
+        $item.Executable.FilePath | Should -Be 'C:\AZR\AZR.exe'
+        $item.Executable.Parameters | Should -Match '^--page user --user "##SUB:UniqueUserName##" --user "##SUB:Name##"'
+        $dp = [xml](Get-Content -Raw (Join-Path $out "$($script:Nodes.DistributionPoint.Guid)\AZR-RightClickTools.xml"))
+        ($dp.SelectNodes('//ActionDescription[@DisplayName="Content on this Distribution Point"]') | Select-Object -First 1).Executable.Parameters | Should -Match '^--page dp --dp "##SUB:ServerName##"'
+    }
+    It 'writes nothing for those nodes without the app, because the items have no PowerShell fallback' {
+        $out = Join-Path $TestDrive 'noApp'
+        & $script:Tool -LauncherPath 'C:\L.ps1' -OutputPath $out
         @(Get-ChildItem $out -Directory).Count | Should -Be 2
     }
-    It 'opens the user window with the user placeholder once the GUID is set, and only when the app is installed' {
-        $withApp = Join-Path $TestDrive 'user-app'
-        $noApp = Join-Path $TestDrive 'user-noapp'
-        & $script:Tool -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $withApp -NodesPath $script:NodesFile
-        & $script:Tool -LauncherPath 'C:\L.ps1' -OutputPath $noApp -NodesPath $script:NodesFile
-        $xml = [xml](Get-Content -Raw (Join-Path $withApp "$script:UserGuid\AZR-RightClickTools.xml"))
-        $item = $xml.SelectNodes('//ActionDescription[@DisplayName="User Information"]') | Select-Object -First 1
-        $item.Executable.FilePath | Should -Be 'C:\AZR\AZR.exe'
-        $item.Executable.Parameters | Should -Match '^--page user --user "##SUB:UniqueUserName##"'
-        Test-Path (Join-Path $noApp $script:UserGuid) | Should -BeFalse
+    It 'does not reuse a GUID between nodes' {
+        $all = foreach ($n in $script:Nodes.Keys) { @($script:Nodes[$n].Guid) + @($script:Nodes[$n].AlsoGuids) | Where-Object { $_ } }
+        ($all | Select-Object -Unique).Count | Should -Be @($all).Count
     }
 }
-
