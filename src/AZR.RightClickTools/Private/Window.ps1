@@ -199,6 +199,8 @@ function New-AZRWindowObject {
     }
     if (-not $Action) { $actionBar.Visibility = 'Collapsed' }
 
+    # Select the first page explicitly: a TabControl that is not shown yet can stay at SelectedIndex -1, which left single-tab windows empty.
+    if ($state.TabControl.Items.Count -gt 0) { $state.TabControl.SelectedIndex = 0 }
     $script:AZRWindowState = $state
     $state.TabControl.Add_SelectionChanged({ param($s, $e) if ($e.OriginalSource -eq $s) { Update-AZRWindowTab -State $script:AZRWindowState; Update-AZRActionBar -State $script:AZRWindowState } })
     $state.Filter.Add_TextChanged({ Update-AZRWindowFilter -State $script:AZRWindowState })
