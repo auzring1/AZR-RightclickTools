@@ -320,16 +320,23 @@ Describe 'Window host' {
                     $w = New-AZRWindowObject -Title 'Single' -Tab @(@{ Name = 'Results'; Data = @([pscustomobject]@{ A = 1; B = 'x' }, [pscustomobject]@{ A = 2; B = 'y' }, [pscustomobject]@{ A = 3; B = 'z' }) })
                     $win = $w.Window
                     $win.Width = 900; $win.Height = 600
-                    $win.Measure([System.Windows.Size]::new(900, 600))
-                    $win.Arrange([System.Windows.Rect]::new(0, 0, 900, 600))
+                    # A window that was never shown is not laid out (Measure and Arrange on it leave every size at 0), so show it off screen.
+                    $win.WindowStartupLocation = 'Manual'; $win.Left = -10000; $win.Top = 0; $win.ShowInTaskbar = $false; $win.ShowActivated = $false
+                    $win.Show()
+                    $win.Dispatcher.Invoke([Action] {}, [System.Windows.Threading.DispatcherPriority]::ContextIdle)
                     $win.UpdateLayout()
                     $grid = $w.State.Tabs[0].Grid
-                    [pscustomobject]@{ Selected = $w.State.TabControl.SelectedIndex; Content = ($null -ne $w.State.TabControl.SelectedContent); Width = $grid.ActualWidth; Height = $grid.ActualHeight; Columns = $grid.Columns.Count }
+                    $tc = $w.State.TabControl
+                    $host0 = $grid.Parent
+                    $result = [pscustomobject]@{ Selected = $tc.SelectedIndex; Content = ($null -ne $tc.SelectedContent); Width = $grid.ActualWidth; Height = $grid.ActualHeight; Columns = $grid.Columns.Count
+                        Why = ('window {0}x{1} loaded={2}; tabcontrol {3}x{4} template={5} visual={6}; host {7}x{8} parent={9}; grid vis={10} items={11}' -f $win.ActualWidth, $win.ActualHeight, $win.IsLoaded, $tc.ActualWidth, $tc.ActualHeight, ($null -ne $tc.Template), [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($tc), $host0.ActualWidth, $host0.ActualHeight, ($null -ne $host0.Parent), $grid.Visibility, $(if ($grid.ItemsSource) { @($grid.ItemsSource).Count } else { -1 })) }
+                    $win.Close()
+                    $result
                 }
             }
             $r.Selected | Should -Be 0
             $r.Content | Should -BeTrue
-            $r.Width | Should -BeGreaterThan 100
+            $r.Width | Should -BeGreaterThan 100 -Because $r.Why
             $r.Height | Should -BeGreaterThan 20
             $r.Columns | Should -Be 2
         }

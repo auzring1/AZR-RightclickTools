@@ -76,7 +76,7 @@ function Invoke-AZRWithCimSession {
         & $ScriptBlock $second
     }
     catch {
-        throw "$firstProtocol: $firstError | $otherProtocol: $($_.Exception.Message). The account needs local administrator rights and remote WMI access on $ComputerName; this part of WMI can also be restricted by the device's own WMI namespace security."
+        throw "${firstProtocol}: ${firstError} | ${otherProtocol}: $($_.Exception.Message). The account needs local administrator rights and remote WMI access on $ComputerName; this part of WMI can also be restricted by the device's own WMI namespace security."
     }
     finally { Close-AZRCimSession -Session $second }
 }
