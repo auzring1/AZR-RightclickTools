@@ -118,5 +118,11 @@
                 @{ Id = 'KioskManager'; Name = 'Kiosk Manager'; Targets = 'Device'; Risk = 'Change'; Ui = 'Window:KioskManager'; App = 'kiosk'; AppOnly = $true; Description = 'Unified Write Filter: turn it on or off, protect volumes, manage file and registry exclusions, restart the device.' }
             )
         }
+        @{
+            Name = 'Automation Tools'
+            Actions = @(
+                @{ Id = 'Workflows'; Name = 'Workflows'; Targets = 'Device'; Risk = 'Change'; Ui = 'Window:Workflows'; App = 'workflows'; AppOnly = $true; Description = 'Build a list of steps, try it as a dry run and run it on this device or a list of devices. The device name is filled in.' }
+            )
+        }
     )
 }

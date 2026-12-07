@@ -238,6 +238,7 @@ Done (fifth milestone): windows for one **user** (account state and options, gro
 
 Done (sixth milestone): **Kiosk Manager** (`--page kiosk`), a Unified Write Filter window: filter state and overlay, volumes with protect and unprotect, file, folder and registry exclusions with add and remove, reset settings and restart device. Changes are written to the next session and take effect after a restart, as with `uwfmgr`. Not done yet: overlay size and type, committing a file or registry change, and kiosk profiles (Assigned Access, Shell Launcher), which need SYSTEM context on the device. The menu entry is an `AppOnly` action on the Device node.
 
+Done (seventh milestone): **Workflow Builder and Runner** (`--page workflows`, optional `--computer` to fill in the device list). Workflows are JSON files with ordered steps: run a client action, restart the device, wait for it to come back, wait, start, stop or restart a service, run a command, check free disk space. Each step can stop or carry on after a failure. A workflow runs on one device or a list of devices with a limit on how many at once, as a dry run (nothing is changed) or for real, with a typed confirmation sized to the riskiest step. Every step result goes to a history file and every real run to the audit log. Not done yet: conditions on step results, approvals, scheduling, devices from a collection or CSV file, and steps for the other tools (files, registry, Intune). The menu entry (*Automation Tools > Workflows*) is an `AppOnly` action on the Device node and fills in the device name.
+
 Next, in order:
-1. A Builder/Runner for workflows.
-2. Intune, Entra (skipped for now at Austin's request; including Entra ID lookups in the BitLocker key and LAPS password viewer and the BitLocker dashboard) and Autopilot tools.
+1. Intune, Entra (skipped for now at Austin's request; including Entra ID lookups in the BitLocker key and LAPS password viewer and the BitLocker dashboard) and Autopilot tools.

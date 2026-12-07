@@ -83,5 +83,19 @@ Use a disposable test device with the Unified Write Filter feature turned on (Wi
 - [ ] *Reset* and *Restart* ask for the typed device name; restart really restarts and the overlay is gone afterwards
 - [ ] Not done yet: overlay size and type, committing a file or registry change, and kiosk profiles (Assigned Access and Shell Launcher)
 
+## 10. Workflow Builder and Runner (AZR.exe `--page workflows [--computer <device>]`)
+Use two or three disposable test devices. Workflows are JSON files in `%LOCALAPPDATA%\AZR-RightClickTools\Workflows` (or `AZR_WORKFLOW_DIR`); run history is `workflow-runs-yyyyMM.jsonl` next to the audit log.
+- [ ] *Samples* adds four workflows; *Open*, then *Steps* shows them; *Add*, *Edit*, *Remove*, *Up* and *Down* change the JSON file and the list; a file edited by hand and dropped in the folder shows up after *Refresh*, and a broken file shows as "Cannot be read" with the reason
+- [ ] *Dry run* on a device list marks every step as succeeded with "Dry run: not run" and changes nothing on the devices
+- [ ] *Run client action*: the schedule triggers (compare with the client's `InventoryAgent.log` or `PolicyAgent.log`)
+- [ ] *Check free disk space*: fails with the numbers when the free space is under the limit, passes otherwise
+- [ ] *Start*, *Stop* and *Restart service* (try `Spooler`): the state is right, and a wrong name fails with "was not found"
+- [ ] *Restart device* uses `Win32_OperatingSystem.Reboot`; then *Wait for device to come back* returns only after the device has really rebooted (new boot time) and answers again, and gives up with a clear message after the limit
+- [ ] *Run command* starts the command through `Win32_Process.Create` (try `cmd /c echo hi > C:\Temp\azr.txt`); it is not interactive and runs without a window
+- [ ] A step that fails stops that device only ("Skipped because step N failed" for the rest) unless it is set to *Carry on*; other devices in the same run are unaffected; several devices at once respects *Devices at once*
+- [ ] *Run* of a workflow with a restart or command asks for the typed device name (one device) or the device count (several); *Dry run* does not ask
+- [ ] The Runs page shows the newest run first with the chart, and the audit file has one line per run with the device list
+- [ ] Known limit: a long run keeps the window busy (overlay) until it finishes; it cannot be cancelled from the window yet
+
 ## Known assumptions to confirm
 Node GUIDs and `ResourceID`/`CollectionID` placeholders; `SMS_Client.RepairClient` method name; client cache classes under `root\ccm\SoftMgmtAgent`; status message severity bits; Graph endpoints `informationProtection/bitlocker/recoveryKeys` and `directory/deviceLocalCredentials`; tab loaders run on the UI thread, so large tabs freeze the window until loaded.
