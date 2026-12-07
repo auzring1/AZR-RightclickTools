@@ -18,6 +18,7 @@
         'Get-AZRClientActionList'
         'Invoke-AZRClientAction'
         'Get-AZRClientCache'
+        'Get-AZRCacheConfig'
         'Get-AZRClientInformation'
         'Show-AZRClientInformation'
         'Set-AZRClientCacheSize'
