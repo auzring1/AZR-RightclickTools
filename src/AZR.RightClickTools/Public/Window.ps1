@@ -25,6 +25,8 @@ function Show-AZRWindow {
         & (Get-Module AZR.RightClickTools) {
             param($Title, $Tab, $Action, $Target, $Subtitle)
             $w = New-AZRWindowObject -Title $Title -Tab $Tab -Action $Action -Target $Target -Subtitle $Subtitle
+            # Startup timing in the log, so a slow start can be traced to PowerShell, the module or the window.
+            try { $up = ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalSeconds; Write-AZRLog -Message ('Window "{0}" ready {1:N1} s after PowerShell started' -f $Title, $up) } catch { Write-Verbose "Timing failed: $_" }
             [void]$w.Window.ShowDialog()
         } $Title $Tab $Action $Target $Subtitle
     }

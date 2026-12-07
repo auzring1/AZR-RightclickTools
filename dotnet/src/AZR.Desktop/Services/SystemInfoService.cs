@@ -10,11 +10,33 @@ public abstract class DeviceService(string computer)
 
     public string Computer { get; } = computer;
 
+    /// <summary>Services whose namespaces only answer over an encrypted DCOM session set this, so DCOM is tried first.</summary>
+    protected virtual bool PreferDcom => false;
+
+    /// <summary>
+    /// Runs the work on a fresh session. When the device refuses the caller over one protocol, the work is tried once more over
+    /// the other, because some WMI namespaces accept one and not the other. If both refuse, the error says so.
+    /// </summary>
     protected async Task<T> With<T>(Func<CimClient, T> work, CancellationToken ct)
     {
-        using var client = await CimClient.ConnectAsync(Computer, ct);
-        return await Task.Run(() => work(client), ct);
+        using var client = await CimClient.ConnectAsync(Computer, ct, PreferDcom);
+        try { return await Task.Run(() => work(client), ct); }
+        catch (CimException ex) when (CimClient.IsAccessDenied(ex))
+        {
+            CimClient other;
+            try { other = await CimClient.ConnectOtherAsync(Computer, client, ct); }
+            catch (InvalidOperationException) { throw Denied(client, null, ex); }
+            using (other)
+            {
+                try { return await Task.Run(() => work(other), ct); }
+                catch (CimException ex2) when (CimClient.IsAccessDenied(ex2)) { throw Denied(client, other, ex2); }
+            }
+        }
     }
+
+    private InvalidOperationException Denied(CimClient first, CimClient? second, CimException ex) => new(
+        $"Access was denied on {Computer} over {first.ProtocolName}{(second is null ? string.Empty : $" and {second.ProtocolName}")}: {ex.Message} " +
+        "The account needs local administrator rights and remote WMI access on the device, and this part of WMI can also be restricted by the device's own WMI namespace security.");
 
     protected Task With(Action<CimClient> work, CancellationToken ct) => With(c => { work(c); return true; }, ct);
 }

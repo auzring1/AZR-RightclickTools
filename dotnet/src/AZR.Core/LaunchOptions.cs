@@ -1,7 +1,7 @@
 namespace Azr.Core;
 
 /// <summary>Pages the desktop app can open.</summary>
-public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer, BitLocker, UpdateStatus, AdCleanup, ContentDistribution, Hardware, User, Application, DistributionPoint, Kiosk, Workflows }
+public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer, BitLocker, UpdateStatus, AdCleanup, ContentDistribution, Hardware, User, Application, DistributionPoint, Kiosk, Workflows, Action }
 
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
@@ -9,14 +9,14 @@ public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, 
 /// <c>--screenshot x.png</c> renders the first window to a PNG and exits (CI and docs).
 /// <c>--demo</c> shows sample data with no network access (previews, screenshots, training).
 /// </summary>
-public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false, string? Screenshot = null, string? User = null, string? Application = null, string? DistributionPointName = null, string? Section = null)
+public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false, string? Screenshot = null, string? User = null, string? Application = null, string? DistributionPointName = null, string? Section = null, string? Action = null)
 {
     public static LaunchOptions Parse(IReadOnlyList<string> args)
     {
         var page = AzrPage.Home;
         string? computer = null, server = null, siteCode = null;
         var demo = false;
-        string? shot = null, user = null, app = null, dp = null, section = null;
+        string? shot = null, user = null, app = null, dp = null, section = null, action = null;
         for (var i = 0; i < args.Count; i++)
         {
             var key = args[i].TrimStart('-', '/').ToLowerInvariant();
@@ -35,6 +35,8 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
                 case "demo": demo = true; break;
                 // Opens the named page of the window (for example "Steps"), mostly for screenshots and docs.
                 case "section": section = Next(); if (section.Length > 40 || section.Any(char.IsControl)) throw new ArgumentException("Invalid --section"); break;
+                // The quick action to run for --page action (see QuickActions); unknown names are refused.
+                case "action": { var v = Next(); action = QuickActions.Find(v)?.Id ?? throw new ArgumentException($"Unknown action '{v}'"); break; }
                 case "screenshot":
                     shot = Next();
                     if (!shot.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("--screenshot needs a .png path");
@@ -43,10 +45,11 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
             }
         }
         if (NeedsComputer(page) && computer is null) throw new ArgumentException("--computer is required for this page.");
+        if (page == AzrPage.Action && action is null) throw new ArgumentException("--action is required for --page action.");
         if (page == AzrPage.User && user is null) throw new ArgumentException(Missing("--user", "user"));
         if (page == AzrPage.Application && app is null) throw new ArgumentException(Missing("--app", "application"));
         if (page == AzrPage.DistributionPoint && dp is null) throw new ArgumentException(Missing("--dp", "distribution point"));
-        return new LaunchOptions(page, computer, server, siteCode, demo, shot, user, app, dp, section);
+        return new LaunchOptions(page, computer, server, siteCode, demo, shot, user, app, dp, section, action);
     }
 
     /// <summary>True for a console placeholder the console did not replace, such as <c>##SUB:Name##</c>.</summary>
@@ -84,6 +87,7 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
         "dp" or "distributionpoint" => AzrPage.DistributionPoint,
         "kiosk" => AzrPage.Kiosk,
         "workflows" or "workflow" => AzrPage.Workflows,
+        "action" => AzrPage.Action,
         _ => throw new ArgumentException($"Unknown page '{value}'"),
     };
 }

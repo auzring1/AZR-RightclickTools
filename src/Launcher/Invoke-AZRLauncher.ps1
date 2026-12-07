@@ -25,7 +25,9 @@ $candidates = @(
 )
 $manifest = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $manifest) { throw 'AZR.RightClickTools module not found next to the launcher.' }
+$loadTimer = [System.Diagnostics.Stopwatch]::StartNew()
 Import-Module $manifest -Force
+& (Get-Module AZR.RightClickTools) { param($t) Write-AZRLog -Message ('Launcher: module loaded in {0:N1} s' -f $t) } $loadTimer.Elapsed.TotalSeconds
 
 if ($Page) {
     # Dashboard pages need no target; used by the Start Menu shortcut.

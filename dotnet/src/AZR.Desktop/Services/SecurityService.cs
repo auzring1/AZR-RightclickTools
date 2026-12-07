@@ -6,6 +6,8 @@ namespace Azr.Desktop.Services;
 /// <summary>Remote Windows Security: Defender, firewall, Device Guard, boot and TPM, BitLocker. Read only, plus Defender scans.</summary>
 public sealed class SecurityService(string computer) : DeviceService(computer)
 {
+    protected override bool PreferDcom => true;
+
     private const string Defender = @"root\Microsoft\Windows\Defender";
     private const string StdCimv2 = @"root\StandardCimv2";
     private const string Bde = @"root\cimv2\Security\MicrosoftVolumeEncryption";

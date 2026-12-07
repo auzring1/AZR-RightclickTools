@@ -49,6 +49,14 @@ jobs:
             if ($p.ExitCode -ne 0) { throw "AZR.exe $($r.Name) exited with $($p.ExitCode)" }
             if (-not (Test-Path $out)) { throw "No screenshot for $($r.Name)" }
           }
+      - name: Smoke test of the window-less actions (demo, no network)
+        shell: pwsh
+        run: |
+          foreach ($a in 'HardwareInventory', 'RefreshUpdateCompliance') {
+            $p = Start-Process -FilePath .\app\AZR.exe -ArgumentList @('--page', 'action', '--computer', 'DEMO-PC01', '--action', $a, '--demo') -PassThru
+            if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw "AZR.exe action $a did not finish" }
+            if ($p.ExitCode -ne 0) { throw "AZR.exe action $a exited with $($p.ExitCode)" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots

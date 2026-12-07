@@ -28,7 +28,7 @@ function Get-AZRBitLockerDetail {
     param([Parameter(Mandatory, ValueFromPipeline)][string]$ComputerName, [pscredential]$Credential)
     process {
         $null = Assert-AZRComputerName -ComputerName $ComputerName
-        Invoke-AZRWithCimSession -ComputerName $ComputerName -Credential $Credential -ScriptBlock {
+        Invoke-AZRWithCimSession -ComputerName $ComputerName -Credential $Credential -PreferDcom -ScriptBlock {
             param($s)
             $ns = 'root\cimv2\Security\MicrosoftVolumeEncryption'
             foreach ($v in Get-AZRCim -Session $s -Namespace $ns -ClassName Win32_EncryptableVolume) {

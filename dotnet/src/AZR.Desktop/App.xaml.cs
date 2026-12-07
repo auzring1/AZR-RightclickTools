@@ -27,6 +27,13 @@ public partial class App : Application
             return;
         }
 
+        if (options.Page == AzrPage.Action)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(await QuickActionRunner.RunAsync(options));
+            return;
+        }
+
         SiteConnection? site = null;
         if (LaunchOptions.NeedsSite(options.Page) && !options.Demo)
         {

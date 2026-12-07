@@ -6,6 +6,8 @@ namespace Azr.Desktop.Services;
 /// <summary>Client Information: ConfigMgr client state, client actions, cache and installed components (root\ccm).</summary>
 public sealed class ClientInfoService(string computer) : DeviceService(computer)
 {
+    protected override bool PreferDcom => true;
+
     private const string Ccm = @"root\ccm";
 
     public Task<List<InfoRow>> OverviewAsync(CancellationToken ct) => With(c =>

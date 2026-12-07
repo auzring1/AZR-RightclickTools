@@ -68,7 +68,13 @@ if ($PSCmdlet.ShouldProcess($InstallDir, 'Copy module and launcher')) {
         New-Item -ItemType Directory -Path $dstApp -Force | Out-Null
         Copy-Item -Path (Join-Path $AppSource '*') -Destination $dstApp -Recurse -Force
     }
-    else { Write-Warning "AZR.exe not found in $AppSource; windows will use the PowerShell versions. Use the release zip, or run: dotnet publish dotnet\src\AZR.Desktop -c Release -r win-x64 --self-contained -o app" }
+    else {
+        Write-Host ''
+        Write-Host "AZR.exe was NOT found in $AppSource." -ForegroundColor Red
+        Write-Host '  Every menu item will open the slower PowerShell windows. This is the case when you install from the "Source code (zip)" of GitHub.' -ForegroundColor Red
+        Write-Host '  Fix: download AZR-Tools.zip (the release build, it contains the app folder), extract it, and run this installer from there.' -ForegroundColor Red
+        Write-Host ''
+    }
     Get-ChildItem -Path $InstallDir -Recurse -File | Unblock-File
 }
 
@@ -112,6 +118,22 @@ if (-not $WhatIfPreference) {
     $written = @(Get-ChildItem -Path $actionsDir -Recurse -Filter 'AZR-RightClickTools.xml' -ErrorAction SilentlyContinue)
     foreach ($f in $written) { Write-Host ("Menu XML: {0}" -f $f.FullName) }
     if (-not $written) { Write-Warning "No AZR-RightClickTools.xml found under $actionsDir." }
+    # Say plainly which program each menu entry starts, so a missing AZR.exe cannot go unnoticed.
+    $viaApp = 0; $viaPowerShell = 0
+    foreach ($f in $written) {
+        try {
+            foreach ($path in ([xml](Get-Content -LiteralPath $f.FullName -Raw)).SelectNodes('//Executable/FilePath')) {
+                if ($path.InnerText -like '*AZR.exe') { $viaApp++ } else { $viaPowerShell++ }
+            }
+        }
+        catch { Write-Warning "Could not read $($f.FullName): $($_.Exception.Message)" }
+    }
+    if ($hasApp) {
+        Write-Host ("AZR.exe installed: {0} menu entries open it, {1} still use PowerShell (collections and actions without a window yet)." -f $viaApp, $viaPowerShell) -ForegroundColor Green
+    }
+    else {
+        Write-Host ("AZR.exe NOT installed: all {0} menu entries use PowerShell." -f ($viaApp + $viaPowerShell)) -ForegroundColor Red
+    }
 }
 Write-Host "Installed to $InstallDir. Extension XML written under $actionsDir. Restart the ConfigMgr console." -ForegroundColor Green
 Write-Host "No menu after restart? Run tools\Get-AZRConsoleNodes.ps1 and compare the GUIDs with src\Nodes.psd1 (see README 'Troubleshooting')." -ForegroundColor Yellow

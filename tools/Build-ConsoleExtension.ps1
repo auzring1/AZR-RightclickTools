@@ -56,12 +56,18 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
-            if ($a.App) {
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows', 'action') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            # An App action on a node without an AppArgs template (for example a collection) keeps the PowerShell handler there;
+            # an AppOnly action has no PowerShell handler, so every one of its targets needs the template.
+            if ($a.App -and $a.AppOnly) {
                 foreach ($t in @($a.Targets)) {
                     if ($Nodes.ContainsKey($t) -and $t -ne 'Device' -and -not $Nodes[$t].AppArgs) { $errors.Add("[$id] target '$t' has no AppArgs, so it cannot open an App page.") }
                 }
             }
+            if ($a.AppAction -and $a.AppAction -notmatch '^[A-Za-z]{3,40}$') { $errors.Add("[$id] invalid AppAction '$($a.AppAction)'.") }
+            if ($a.AppSection -and $a.AppSection -notmatch '^[A-Za-z ]{1,40}$') { $errors.Add("[$id] invalid AppSection '$($a.AppSection)'.") }
+            if ($a.AppAction -and $a.App -ne 'action') { $errors.Add("[$id] AppAction only goes with App = 'action'.") }
+            if ($a.App -eq 'action' -and -not $a.AppAction) { $errors.Add("[$id] App = 'action' needs an AppAction.") }
             if ($a.AppOnly -and -not $a.App) { $errors.Add("[$id] AppOnly needs an App page.") }
         }
     }
@@ -106,6 +112,8 @@ function New-AZRActionXml {
             if ($App -and $a.App -and $appTemplate) {
                 $file = $App
                 $params = $appTemplate -f $a.App
+                if ($a.AppAction) { $params += ' --action ' + $a.AppAction }
+                if ($a.AppSection) { $params += ' --section "' + $a.AppSection + '"' }
             }
             $name = ConvertTo-AZRXmlText $a.Name
             [void]$sb.AppendLine('        <ActionDescription Class="Executable" DisplayName="' + $name + '" MnemonicDisplayName="' + $name + '" Description="' + (ConvertTo-AZRXmlText $a.Description) + '">')
