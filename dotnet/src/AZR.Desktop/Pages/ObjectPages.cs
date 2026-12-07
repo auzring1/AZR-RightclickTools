@@ -89,8 +89,8 @@ public static class ObjectPages
             [
                 Device("Turn on", Risk.Change, ct => uwf.SetFilterAsync(true, ct)),
                 Device("Turn off", Risk.Change, ct => uwf.SetFilterAsync(false, ct)),
-                Device("Restart device", Risk.Destructive, uwf.RestartAsync),
-                Device("Reset settings", Risk.Destructive, uwf.ResetSettingsAsync),
+                Device("Restart", Risk.Destructive, uwf.RestartAsync),
+                Device("Reset", Risk.Destructive, uwf.ResetSettingsAsync),
             ]),
             new("Volumes", Glyphs.Disk, demo ? Demo(DemoData.KioskVolumes) : Rows(uwf.VolumesAsync), Charts: r => UwfText.VolumeCharts(r.Cast<UwfVolumeRow>().ToList()), Actions:
             [

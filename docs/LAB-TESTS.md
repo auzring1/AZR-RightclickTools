@@ -80,7 +80,7 @@ Use a disposable test device with the Unified Write Filter feature turned on (Wi
 - [ ] Volumes: *Protect* and *Unprotect* match `uwfmgr volume get-config C:`; the "Changing at restart" text is right before and after a restart
 - [ ] Exclusions: *Add file or folder* (try `C:\ProgramData\Test`) and *Add registry key* (`HKLM\SOFTWARE\Test`) appear in the list as "After restart", then "Yes" after a restart; compare with `uwfmgr file get-exclusions` and `uwfmgr registry get-exclusions`. The `GetExclusions` out parameter names (`ExcludedFiles`, `ExcludedKeys`) and the `FileName` and `RegistryKey` properties are the most likely to differ. *Remove* takes the exclusion away
 - [ ] Adding `C:\Windows` is refused; a path with `..` or a UNC path is refused
-- [ ] *Reset settings* and *Restart device* ask for the typed device name; restart really restarts and the overlay is gone afterwards
+- [ ] *Reset* and *Restart* ask for the typed device name; restart really restarts and the overlay is gone afterwards
 - [ ] Not done yet: overlay size and type, committing a file or registry change, and kiosk profiles (Assigned Access and Shell Launcher)
 
 ## Known assumptions to confirm
