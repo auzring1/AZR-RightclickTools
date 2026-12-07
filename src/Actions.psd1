@@ -112,5 +112,11 @@
                 @{ Id = 'DistributionPointContent'; Name = 'Content on this Distribution Point'; Targets = 'DistributionPoint'; Risk = 'Read'; Ui = 'Window:DistributionPointContent'; App = 'dp'; AppOnly = $true; Description = 'All content on the distribution point with its state, failed items first, and a redistribute action.' }
             )
         }
+        @{
+            Name = 'Kiosk Tools'
+            Actions = @(
+                @{ Id = 'KioskManager'; Name = 'Kiosk Manager'; Targets = 'Device'; Risk = 'Change'; Ui = 'Window:KioskManager'; App = 'kiosk'; AppOnly = $true; Description = 'Unified Write Filter: turn it on or off, protect volumes, manage file and registry exclusions, restart the device.' }
+            )
+        }
     )
 }

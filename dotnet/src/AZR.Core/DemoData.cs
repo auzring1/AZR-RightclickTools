@@ -330,4 +330,29 @@ public static class DemoData
         new("DP02.contoso.com", "ABC00051", "Configuration Manager Client Package", "Installed", string.Empty, new DateTime(2026, 11, 28, 9, 0, 0), "demo-1", 0),
         new("DP02.contoso.com", "ABC00188", "Adobe Acrobat Reader DC", "Installed", string.Empty, new DateTime(2026, 12, 1, 7, 45, 0), "demo-1", 0),
     ];
+
+    // ---------- Kiosk Manager ----------
+
+    public static List<InfoRow> KioskOverview() =>
+    [
+        new("Filter", "Unified Write Filter", UwfText.FilterState(true, true)),
+        new("Filter", "Next session", "On"),
+        new("Overlay", "Type", "RAM"), new("Overlay", "Maximum size", UwfText.Mb(2048)),
+        new("Overlay", "In use", UwfText.Mb(312)), new("Overlay", "Free", UwfText.Mb(1736)),
+        new("Overlay", "Warning at", UwfText.Mb(1024)), new("Overlay", "Critical at", UwfText.Mb(1536)),
+    ];
+
+    public static List<UwfVolumeRow> KioskVolumes() =>
+    [
+        new("C:", "Protected", "Protected", "None"),
+        new("D:", "Not protected", "Protected", UwfText.VolumeChange(false, true)),
+    ];
+
+    public static List<UwfExclusionRow> KioskExclusions() =>
+    [
+        new("File or folder", "C:\\ProgramData\\Contoso\\Kiosk\\Logs", "Yes", "C:"),
+        new("File or folder", "C:\\Users\\kiosk\\AppData\\Local\\Settings", "Yes", "C:"),
+        new("Registry key", "HKEY_LOCAL_MACHINE\\SOFTWARE\\Contoso\\Kiosk", "Yes", null),
+        new("File or folder", "C:\\ProgramData\\Contoso\\Kiosk\\Cache", "After restart", "C:"),
+    ];
 }

@@ -236,6 +236,8 @@ Done (fourth milestone): the five console dashboards, opened from the Home page.
 
 Done (fifth milestone): windows for one **user** (account state and options, groups, primary devices, user collections; unlock, enable, disable, expire password, add to collection), one **application** (deployments with install counts) and one **distribution point** (content with state, redistribute). They open with `--page user|app|dp`. The console menu entries are `AppOnly` actions (no PowerShell fallback, so they are generated only when AZR.exe is installed). Their node GUIDs came from `tools\Get-AZRConsoleNodes.ps1` on a real console (2026-12-07), with the node kind inferred from the menu entries already on each node; the placeholder names (`UniqueUserName`, `LocalizedDisplayName`, `ServerName`, `Name`) are candidates and AZR.exe uses the first one the console fills in. A node can have several folders (`AlsoGuids`). All of it is unverified until the menu is seen in the console. Password reset, removing a user from a collection and email are not done yet.
 
+Done (sixth milestone): **Kiosk Manager** (`--page kiosk`), a Unified Write Filter window: filter state and overlay, volumes with protect and unprotect, file, folder and registry exclusions with add and remove, reset settings and restart device. Changes are written to the next session and take effect after a restart, as with `uwfmgr`. Not done yet: overlay size and type, committing a file or registry change, and kiosk profiles (Assigned Access, Shell Launcher), which need SYSTEM context on the device. The menu entry is an `AppOnly` action on the Device node.
+
 Next, in order:
-1. Intune, Entra (skipped for now at Austin's request; including Entra ID lookups in the BitLocker key and LAPS password viewer and the BitLocker dashboard) and Autopilot tools.
-2. Kiosk Manager, then a Builder/Runner for workflows.
+1. A Builder/Runner for workflows.
+2. Intune, Entra (skipped for now at Austin's request; including Entra ID lookups in the BitLocker key and LAPS password viewer and the BitLocker dashboard) and Autopilot tools.
