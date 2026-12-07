@@ -9,19 +9,52 @@ public sealed class CimClient : IDisposable
     private readonly CimSession _session;
     public string Computer { get; }
 
-    private CimClient(string computer, CimSession session) { Computer = computer; _session = session; }
+    /// <summary>True when this session uses DCOM (RPC) rather than WS-Man.</summary>
+    public bool IsDcom { get; }
 
-    public static Task<CimClient> ConnectAsync(string computer, CancellationToken ct) => Task.Run(() =>
+    public string ProtocolName => IsDcom ? "DCOM" : "WinRM";
+
+    private CimClient(string computer, CimSession session, bool dcom) { Computer = computer; _session = session; IsDcom = dcom; }
+
+    /// <summary>
+    /// Opens a session. WS-Man is tried first and DCOM second, or the other way round with <paramref name="preferDcom"/>. A few WMI namespaces
+    /// (BitLocker, the ConfigMgr client cache) refuse WS-Man callers but accept an encrypted DCOM session, so those services ask for DCOM first.
+    /// </summary>
+    public static Task<CimClient> ConnectAsync(string computer, CancellationToken ct, bool preferDcom = false) => Task.Run(() =>
     {
-        var ws = CimSession.Create(computer, new WSManSessionOptions { Timeout = TimeSpan.FromSeconds(30) });
-        if (ws.TestConnection(out _, out _)) return new CimClient(computer, ws);
-        ws.Dispose();
-        ct.ThrowIfCancellationRequested();
-        var dcom = CimSession.Create(computer, new DComSessionOptions { Timeout = TimeSpan.FromSeconds(30) });
-        if (dcom.TestConnection(out _, out var error)) return new CimClient(computer, dcom);
-        dcom.Dispose();
-        throw new InvalidOperationException($"Cannot reach {computer} over WS-Man or DCOM: {error?.Message ?? "no response"}");
+        var errors = new List<string>();
+        foreach (var dcom in preferDcom ? new[] { true, false } : new[] { false, true })
+        {
+            ct.ThrowIfCancellationRequested();
+            var client = TryConnect(computer, dcom, out var error);
+            if (client is not null) return client;
+            errors.Add($"{(dcom ? "DCOM" : "WinRM")}: {error}");
+        }
+        throw new InvalidOperationException($"Cannot reach {computer} over WS-Man or DCOM ({string.Join("; ", errors)}).");
     }, ct);
+
+    /// <summary>Opens a session on the other protocol than <paramref name="current"/> (used to retry after access was denied).</summary>
+    public static Task<CimClient> ConnectOtherAsync(string computer, CimClient current, CancellationToken ct) => Task.Run(() =>
+        TryConnect(computer, !current.IsDcom, out var error) ?? throw new InvalidOperationException(error ?? "no response"), ct);
+
+    private static CimClient? TryConnect(string computer, bool dcom, out string? error)
+    {
+        CimSession session = dcom
+            ? CimSession.Create(computer, new DComSessionOptions { Timeout = TimeSpan.FromSeconds(30), PacketPrivacy = true })
+            : CimSession.Create(computer, new WSManSessionOptions { Timeout = TimeSpan.FromSeconds(30) });
+        if (session.TestConnection(out _, out var cimError))
+        {
+            error = null;
+            return new CimClient(computer, session, dcom);
+        }
+        session.Dispose();
+        error = cimError?.Message ?? "no response";
+        return null;
+    }
+
+    /// <summary>True for a CIM failure that means the caller was refused (not "missing" or "unreachable").</summary>
+    public static bool IsAccessDenied(Exception ex) =>
+        ex is CimException c && (c.NativeErrorCode == NativeErrorCode.AccessDenied || c.Message.Contains("denied", StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<CimInstance> Query(string ns, string className, CancellationToken ct, string? where = null)
     {

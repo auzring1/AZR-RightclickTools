@@ -256,6 +256,8 @@ function Update-AZRWindowTab {
     if (-not $entry -or (-not $entry.Loader) -or ($entry.Loaded -and -not $Force)) { return }
     $State.Status.Text = "Loading $($entry.Name)..."
     $State.Window.Cursor = [System.Windows.Input.Cursors]::Wait
+    # The loader runs on the UI thread, so let WPF paint the message and the wait cursor before the window goes busy.
+    try { $State.Window.Dispatcher.Invoke([Action] {}, [System.Windows.Threading.DispatcherPriority]::Render) } catch { Write-Verbose "Render flush failed: $_" }
     try { Set-AZRWindowTabData -State $State -Entry $entry -Rows (& $entry.Loader) }
     catch { $State.Errors++; $State.ErrorText.Text = '{0} error{1}' -f $State.Errors, $(if ($State.Errors -eq 1) { '' } else { 's' }); $State.Status.Text = "Error: $($_.Exception.Message)"; Write-AZRLog -Level Error -Message "Window tab '$($entry.Name)' failed: $($_.Exception.Message)" }
     finally { $State.Window.Cursor = $null }

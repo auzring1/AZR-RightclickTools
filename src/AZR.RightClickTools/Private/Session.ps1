@@ -1,21 +1,29 @@
 function New-AZRCimSession {
     <#
     .SYNOPSIS
-        Opens a CIM session to a computer, trying WSMan first and falling back to DCOM.
+        Opens a CIM session to a computer, trying WSMan first and falling back to DCOM (or the other way round with -Protocol Dcom).
         When no -Credential is given the DefaultCredentialName setting (if any) is used.
+    .PARAMETER Protocol
+        Auto: WSMan, then DCOM. Dcom: DCOM only. Wsman: WSMan only. A DCOM session is encrypted (packet privacy) and does not
+        connect until the first call, so a device that blocks RPC shows up on that call and not here.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$ComputerName,
-        [pscredential]$Credential
+        [pscredential]$Credential,
+        [ValidateSet('Auto', 'Dcom', 'Wsman')][string]$Protocol = 'Auto'
     )
     if (-not $Credential) { $Credential = Get-AZRDefaultCredential }
     $common = @{ ComputerName = $ComputerName; ErrorAction = 'Stop' }
     if ($Credential) { $common.Credential = $Credential }
+    if ($Protocol -eq 'Dcom') {
+        return (New-CimSession @common -SessionOption (New-CimSessionOption -Protocol Dcom) -OperationTimeoutSec 30)
+    }
     try {
         New-CimSession @common -OperationTimeoutSec 30
     }
     catch {
+        if ($Protocol -eq 'Wsman') { throw }
         Write-AZRLog -Level Warn -Message "WSMan CIM session to $ComputerName failed ($($_.Exception.Message)); trying DCOM."
         $opt = New-CimSessionOption -Protocol Dcom
         New-CimSession @common -SessionOption $opt -OperationTimeoutSec 30
@@ -27,20 +35,50 @@ function Close-AZRCimSession {
     try { if ($Session) { Remove-CimSession -CimSession $Session -ErrorAction SilentlyContinue } } catch { Write-Verbose "Session close failed: $_" }
 }
 
+function Test-AZRWmiRefusal {
+    <# True when the message means the device refused the caller (not "not found" or "unreachable"). #>
+    param([string]$Message)
+    $Message -match 'denied|0x80041003|0x80070005'
+}
+
 function Invoke-AZRWithCimSession {
     <#
     .SYNOPSIS
         Runs a script block with a CIM session, always disposing the session.
+    .PARAMETER PreferDcom
+        For namespaces that refuse WinRM callers but accept an encrypted DCOM session (BitLocker, the ConfigMgr client cache):
+        DCOM is tried first. Either way, when the device refuses the caller over one protocol the whole script block is run once
+        more over the other, and if both refuse the error names both.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$ComputerName,
         [Parameter(Mandatory)][scriptblock]$ScriptBlock,
-        [pscredential]$Credential
+        [pscredential]$Credential,
+        [switch]$PreferDcom
     )
-    $session = New-AZRCimSession -ComputerName $ComputerName -Credential $Credential
-    try { & $ScriptBlock $session }
+    $first = if ($PreferDcom) { 'Dcom' } else { 'Auto' }
+    $session = New-AZRCimSession -ComputerName $ComputerName -Credential $Credential -Protocol $first
+    $firstProtocol = if ($PreferDcom) { 'DCOM' } else { 'WinRM' }
+    try { return (& $ScriptBlock $session) }
+    catch {
+        $firstError = $_.Exception.Message
+        $retryable = (Test-AZRWmiRefusal -Message $firstError) -or ($PreferDcom -and $firstError -match 'RPC server|0x800706BA')
+        if (-not $retryable) { throw }
+        Write-AZRLog -Level Warn -Message "$firstProtocol call to $ComputerName failed ($firstError); trying the other protocol."
+    }
     finally { Close-AZRCimSession -Session $session }
+
+    $otherProtocol = if ($PreferDcom) { 'WinRM' } else { 'DCOM' }
+    $second = $null
+    try {
+        $second = New-AZRCimSession -ComputerName $ComputerName -Credential $Credential -Protocol $(if ($PreferDcom) { 'Wsman' } else { 'Dcom' })
+        & $ScriptBlock $second
+    }
+    catch {
+        throw "$firstProtocol: $firstError | $otherProtocol: $($_.Exception.Message). The account needs local administrator rights and remote WMI access on $ComputerName; this part of WMI can also be restricted by the device's own WMI namespace security."
+    }
+    finally { Close-AZRCimSession -Session $second }
 }
 
 # Thin wrappers around the CIM cmdlets so every remote read/write funnels through two functions

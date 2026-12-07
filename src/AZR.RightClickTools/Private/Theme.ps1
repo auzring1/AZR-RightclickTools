@@ -246,7 +246,8 @@ function Get-AZRThemeResourcesXaml {
         <Setter.Value>
           <ControlTemplate TargetType="TabControl">
             <Grid>
-              <StackPanel IsItemsHost="True" Visibility="Collapsed"/>
+              <!-- The items host must stay in the layout (zero height, not Collapsed): WPF only creates and selects the tab pages when it is measured. -->
+              <StackPanel IsItemsHost="True" Height="0" ClipToBounds="True" VerticalAlignment="Top"/>
               <Border Padding="14"><ContentPresenter ContentSource="SelectedContent"/></Border>
             </Grid>
           </ControlTemplate>
