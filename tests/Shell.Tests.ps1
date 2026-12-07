@@ -174,7 +174,7 @@ Describe 'Console menu for the User, Application and Distribution Point nodes' {
         & $script:Tool -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
         $dirs = (Get-ChildItem $out -Directory).Name
         foreach ($n in 'User', 'Application', 'DistributionPoint') {
-            foreach ($g in @($script:Nodes[$n].Guid) + @($script:Nodes[$n].AlsoGuids)) { $dirs | Should -Contain $g -Because "$n -> $g" }
+            foreach ($g in @(@($script:Nodes[$n].Guid) + @($script:Nodes[$n].AlsoGuids) | Where-Object { $_ })) { $dirs | Should -Contain $g -Because "$n -> $g" }
         }
         $user = [xml](Get-Content -Raw (Join-Path $out "$($script:Nodes.User.Guid)\AZR-RightClickTools.xml"))
         $item = $user.SelectNodes('//ActionDescription[@DisplayName="User Information"]') | Select-Object -First 1
