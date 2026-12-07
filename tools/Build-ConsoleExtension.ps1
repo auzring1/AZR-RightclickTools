@@ -77,6 +77,9 @@ function Test-AZRManifestDefinition {
                 if ($m.Groups[1].Value -notin $n.Placeholders) { $errors.Add("Node '$name' uses placeholder '$($m.Groups[1].Value)' in AppArgs that is not in its Placeholders list.") }
             }
         }
+        foreach ($g in @($n.AlsoGuids)) {
+            if ($g -and $g -notmatch '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$') { $errors.Add("Node '$name' has a malformed AlsoGuids entry '$g'.") }
+        }
         if ($n.Guid -and $n.Guid -notmatch '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$') { $errors.Add("Node '$name' has a malformed GUID.") }
     }
     $errors
@@ -131,10 +134,13 @@ foreach ($target in $nodes.Keys) {
     if (-not $node.Guid) { continue }
     $hasActions = @($manifest.Groups.Actions | Where-Object { $_.Targets -contains $target -and (-not $_.AppOnly -or $AppPath) }).Count -gt 0
     if (-not $hasActions) { continue }
-    $dir = Join-Path $OutputPath $node.Guid
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
     $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath -App $AppPath
     [void][xml]$xml   # throws if not well-formed
-    [System.IO.File]::WriteAllText((Join-Path $dir 'AZR-RightClickTools.xml'), $xml, (New-Object System.Text.UTF8Encoding($false)))
+    # One folder per console view of the node: the main GUID plus any AlsoGuids.
+    foreach ($guid in @(@($node.Guid) + @($node.AlsoGuids) | Where-Object { $_ })) {
+        $dir = Join-Path $OutputPath $guid
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $dir 'AZR-RightClickTools.xml'), $xml, (New-Object System.Text.UTF8Encoding($false)))
+    }
 }
 Write-Verbose "Extension XML written to $OutputPath"

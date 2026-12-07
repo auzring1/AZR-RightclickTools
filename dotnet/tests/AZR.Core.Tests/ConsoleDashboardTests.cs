@@ -393,3 +393,34 @@ public class ObjectLaunchTests
     [Fact]
     public void Bad_user_is_rejected() => Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "user", "--user", "a)(b"]));
 }
+
+public class UnfilledPlaceholderTests
+{
+    [Fact]
+    public void First_filled_value_wins()
+    {
+        var o = LaunchOptions.Parse(["--page", "dp", "--dp", "##SUB:ServerName##", "--dp", "DP01", "--server", "CM01", "--namespace", @"root\sms\site_ABC"]);
+        Assert.Equal("DP01", o.DistributionPointName);
+    }
+
+    [Fact]
+    public void Earlier_filled_value_is_kept()
+    {
+        var o = LaunchOptions.Parse(["--page", "user", "--user", @"CONTOSO\jdoe", "--user", "##SUB:Name##"]);
+        Assert.Equal(@"CONTOSO\jdoe", o.User);
+    }
+
+    [Theory]
+    [InlineData("user")]
+    [InlineData("app")]
+    [InlineData("dp")]
+    public void Nothing_filled_gives_a_clear_message(string page)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", page, "--" + page, "##SUB:Name##"]));
+        Assert.Contains("console did not pass", ex.Message);
+    }
+
+    [Fact]
+    public void Unfilled_check() => Assert.True(LaunchOptions.IsUnfilled("##SUB:Name##"));
+}
+
