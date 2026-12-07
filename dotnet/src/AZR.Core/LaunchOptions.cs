@@ -1,7 +1,7 @@
 namespace Azr.Core;
 
 /// <summary>Pages the desktop app can open.</summary>
-public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer, BitLocker, UpdateStatus, AdCleanup, ContentDistribution, Hardware }
+public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, WindowsSecurity, BitLockerKey, LapsPassword, FileExplorer, Registry, EventViewer, BitLocker, UpdateStatus, AdCleanup, ContentDistribution, Hardware, User, Application, DistributionPoint }
 
 /// <summary>
 /// Command line of AZR.exe as written by the console extension XML, e.g.
@@ -9,14 +9,14 @@ public enum AzrPage { Home, Laps, RemoteSoftwareCenter, SystemInfo, ClientInfo, 
 /// <c>--screenshot x.png</c> renders the first window to a PNG and exits (CI and docs).
 /// <c>--demo</c> shows sample data with no network access (previews, screenshots, training).
 /// </summary>
-public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false, string? Screenshot = null)
+public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteServer, string? SiteCode, bool Demo = false, string? Screenshot = null, string? User = null, string? Application = null, string? DistributionPointName = null)
 {
     public static LaunchOptions Parse(IReadOnlyList<string> args)
     {
         var page = AzrPage.Home;
         string? computer = null, server = null, siteCode = null;
         var demo = false;
-        string? shot = null;
+        string? shot = null, user = null, app = null, dp = null;
         for (var i = 0; i < args.Count; i++)
         {
             var key = args[i].TrimStart('-', '/').ToLowerInvariant();
@@ -28,6 +28,9 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
                 case "server": server = Validation.ComputerName(Next()); break;
                 case "namespace": siteCode = Validation.SiteCodeFromNamespace(Next()); break;
                 case "sitecode": siteCode = Validation.SiteCode(Next()); break;
+                case "user": user = ObjectNames.User(Next()); break;
+                case "app": app = ObjectNames.Application(Next()); break;
+                case "dp": dp = Validation.ComputerName(Next()); break;
                 case "demo": demo = true; break;
                 case "screenshot":
                     shot = Next();
@@ -37,14 +40,17 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
             }
         }
         if (NeedsComputer(page) && computer is null) throw new ArgumentException("--computer is required for this page.");
-        return new LaunchOptions(page, computer, server, siteCode, demo, shot);
+        if (page == AzrPage.User && user is null) throw new ArgumentException("--user is required for this page.");
+        if (page == AzrPage.Application && app is null) throw new ArgumentException("--app is required for this page.");
+        if (page == AzrPage.DistributionPoint && dp is null) throw new ArgumentException("--dp is required for this page.");
+        return new LaunchOptions(page, computer, server, siteCode, demo, shot, user, app, dp);
     }
 
     /// <summary>Pages that act on one device and need --computer.</summary>
-    public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps or AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware);
+    public static bool NeedsComputer(AzrPage page) => page is not (AzrPage.Home or AzrPage.Laps or AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware or AzrPage.User or AzrPage.Application or AzrPage.DistributionPoint);
 
     /// <summary>Console dashboards read from the ConfigMgr site (--server, or SiteServer in settings.json).</summary>
-    public static bool NeedsSite(AzrPage page) => page is AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware;
+    public static bool NeedsSite(AzrPage page) => page is AzrPage.BitLocker or AzrPage.UpdateStatus or AzrPage.AdCleanup or AzrPage.ContentDistribution or AzrPage.Hardware or AzrPage.User or AzrPage.Application or AzrPage.DistributionPoint;
 
     public static AzrPage ParsePage(string value) => value.ToLowerInvariant() switch
     {
@@ -64,6 +70,9 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
         "adcleanup" => AzrPage.AdCleanup,
         "content" or "contentdistribution" => AzrPage.ContentDistribution,
         "hardware" => AzrPage.Hardware,
+        "user" => AzrPage.User,
+        "app" or "application" => AzrPage.Application,
+        "dp" or "distributionpoint" => AzrPage.DistributionPoint,
         _ => throw new ArgumentException($"Unknown page '{value}'"),
     };
 }

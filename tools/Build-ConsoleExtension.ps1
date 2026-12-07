@@ -46,7 +46,7 @@ function Test-AZRManifestDefinition {
             if (-not $a.Targets) { $errors.Add("[$id] needs at least one target.") }
             foreach ($t in @($a.Targets)) {
                 if (-not $Nodes.ContainsKey($t)) { $errors.Add("[$id] unknown target '$t'.") }
-                elseif (-not $Nodes[$t].Guid) { $errors.Add("[$id] target '$t' has no node GUID yet (see Nodes.psd1).") }
+                elseif (-not $Nodes[$t].Guid -and -not $Nodes[$t].Planned) { $errors.Add("[$id] target '$t' has no node GUID yet (see Nodes.psd1).") }
             }
             $risk = if ($a.Risk) { $a.Risk } else { 'Read' }
             if ($risk -notin $ValidRisk) { $errors.Add("[$id] invalid Risk '$risk'.") }
@@ -56,8 +56,13 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
-            if ($a.App -and ($a.Targets | Where-Object { $_ -ne 'Device' })) { $errors.Add("[$id] App pages support Device targets only.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App) {
+                foreach ($t in @($a.Targets)) {
+                    if ($Nodes.ContainsKey($t) -and $t -ne 'Device' -and -not $Nodes[$t].AppArgs) { $errors.Add("[$id] target '$t' has no AppArgs, so it cannot open an App page.") }
+                }
+            }
+            if ($a.AppOnly -and -not $a.App) { $errors.Add("[$id] AppOnly needs an App page.") }
         }
     }
     foreach ($name in $Nodes.Keys) {
@@ -65,6 +70,11 @@ function Test-AZRManifestDefinition {
         if ($n.Guid -and $n.TargetArgs) {
             foreach ($m in [regex]::Matches($n.TargetArgs, '##SUB:([^#]+)##')) {
                 if ($m.Groups[1].Value -notin $n.Placeholders) { $errors.Add("Node '$name' uses placeholder '$($m.Groups[1].Value)' that is not in its Placeholders list.") }
+            }
+        }
+        if ($n.AppArgs) {
+            foreach ($m in [regex]::Matches($n.AppArgs, '##SUB:([^#]+)##')) {
+                if ($m.Groups[1].Value -notin $n.Placeholders) { $errors.Add("Node '$name' uses placeholder '$($m.Groups[1].Value)' in AppArgs that is not in its Placeholders list.") }
             }
         }
         if ($n.Guid -and $n.Guid -notmatch '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$') { $errors.Add("Node '$name' has a malformed GUID.") }
@@ -80,7 +90,7 @@ function New-AZRActionXml {
     [void]$sb.AppendLine('  <ShowOn><string>ContextMenu</string></ShowOn>')
     [void]$sb.AppendLine('  <ActionGroups>')
     foreach ($group in $Manifest.Groups) {
-        $actions = @($group.Actions | Where-Object { $_.Targets -contains $Target })
+        $actions = @($group.Actions | Where-Object { $_.Targets -contains $Target -and (-not $_.AppOnly -or $App) })   # AppOnly: no PowerShell fallback
         if (-not $actions) { continue }
         [void]$sb.AppendLine('    <ActionDescription Class="Group" DisplayName="' + (ConvertTo-AZRXmlText $group.Name) + '" MnemonicDisplayName="' + (ConvertTo-AZRXmlText $group.Name) + '" Description="">')
         [void]$sb.AppendLine('      <ShowOn><string>ContextMenu</string></ShowOn>')
@@ -89,9 +99,10 @@ function New-AZRActionXml {
             # -STA: WPF windows (results, system information, secrets) need a single-threaded apartment.
             $file = 'PowerShell.exe'
             $params = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Action {1} {2} -SiteServer "##SUB:__Server##" -Namespace "##SUB:__Namespace##"' -f $Launcher, $a.Id, $Node.TargetArgs
-            if ($App -and $a.App -and $Target -eq 'Device') {
+            $appTemplate = if ($Node.AppArgs) { $Node.AppArgs } elseif ($Target -eq 'Device') { '--page {0} --computer "##SUB:Name##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' } else { $null }
+            if ($App -and $a.App -and $appTemplate) {
                 $file = $App
-                $params = '--page {0} --computer "##SUB:Name##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' -f $a.App
+                $params = $appTemplate -f $a.App
             }
             $name = ConvertTo-AZRXmlText $a.Name
             [void]$sb.AppendLine('        <ActionDescription Class="Executable" DisplayName="' + $name + '" MnemonicDisplayName="' + $name + '" Description="' + (ConvertTo-AZRXmlText $a.Description) + '">')
@@ -118,7 +129,7 @@ if ($problems.Count) { throw ("Action manifest is invalid:`n  " + ($problems -jo
 foreach ($target in $nodes.Keys) {
     $node = $nodes[$target]
     if (-not $node.Guid) { continue }
-    $hasActions = @($manifest.Groups.Actions | Where-Object { $_.Targets -contains $target }).Count -gt 0
+    $hasActions = @($manifest.Groups.Actions | Where-Object { $_.Targets -contains $target -and (-not $_.AppOnly -or $AppPath) }).Count -gt 0
     if (-not $hasActions) { continue }
     $dir = Join-Path $OutputPath $node.Guid
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
