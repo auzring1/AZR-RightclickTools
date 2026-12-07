@@ -313,4 +313,25 @@ Describe 'Window host' {
             $r.Secret | Should -Be '[hidden]'
         }
     }
+    It 'renders the grid of a single-tab window, not an empty page (Windows only)' -Skip:($env:OS -ne 'Windows_NT') {
+        InModuleScope AZR.RightClickTools {
+            $r = Invoke-AZRSta -ScriptBlock {
+                & (Get-Module AZR.RightClickTools) {
+                    $w = New-AZRWindowObject -Title 'Single' -Tab @(@{ Name = 'Results'; Data = @([pscustomobject]@{ A = 1; B = 'x' }, [pscustomobject]@{ A = 2; B = 'y' }, [pscustomobject]@{ A = 3; B = 'z' }) })
+                    $win = $w.Window
+                    $win.Width = 900; $win.Height = 600
+                    $win.Measure([System.Windows.Size]::new(900, 600))
+                    $win.Arrange([System.Windows.Rect]::new(0, 0, 900, 600))
+                    $win.UpdateLayout()
+                    $grid = $w.State.Tabs[0].Grid
+                    [pscustomobject]@{ Selected = $w.State.TabControl.SelectedIndex; Content = ($null -ne $w.State.TabControl.SelectedContent); Width = $grid.ActualWidth; Height = $grid.ActualHeight; Columns = $grid.Columns.Count }
+                }
+            }
+            $r.Selected | Should -Be 0
+            $r.Content | Should -BeTrue
+            $r.Width | Should -BeGreaterThan 100
+            $r.Height | Should -BeGreaterThan 20
+            $r.Columns | Should -Be 2
+        }
+    }
 }
