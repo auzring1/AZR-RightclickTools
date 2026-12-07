@@ -5,7 +5,7 @@ Everything below needs a real lab: a ConfigMgr site, a console, a few test clien
 Use a **dedicated test collection** with two or three disposable VMs. Take snapshots before the destructive items.
 
 ## 0. Install and menu
-- [ ] Clone the repo, open an elevated PowerShell, run `.\installer\Install-AZRRightClickTools.ps1`; see `Module check OK` and two `Menu XML:` lines
+- [ ] Extract the `AZR-Tools` zip (not GitHub's source zip), open an elevated PowerShell, run `.\installer\Install-AZRRightClickTools.ps1`; see `Module check OK`, two `Menu XML:` lines and a green `AZR.exe installed: ... menu entries open it` line (red `NOT installed` means the zip had no `app` folder)
 - [ ] `.\tools\Get-AZRConsoleNodes.ps1` lists the Device and Device Collection GUIDs from `src\Nodes.psd1`; note any difference and the placeholders it shows (`Name`, `ResourceID`, `CollectionID`, `__Server`, `__Namespace` must appear for the right nodes)
 - [ ] Restart the console: **AZR Tools** appears on a device and on a collection, with the groups from the README, `&&` shown as `&`
 - [ ] A device item runs (try *Ping / WinRM Test*): the launcher window does not flash errors, result window opens, **Export CSV/JSON/Copy** work, filter box filters

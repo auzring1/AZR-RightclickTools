@@ -83,11 +83,28 @@ Describe 'Action manifest (schema v2)' {
             }
         }
     }
-    It 'gives every App action on a non-device node an AppArgs template, and AppOnly actions an App page' {
+    It 'gives every AppOnly action an App page and an AppArgs template on every non-device node it is on' {
         foreach ($a in $script:AllActions) {
             if ($a.AppOnly) { $a.App | Should -Not -BeNullOrEmpty -Because $a.Id }
-            if ($a.App) { foreach ($t in $a.Targets) { if ($t -ne 'Device') { $script:Nodes[$t].AppArgs | Should -Not -BeNullOrEmpty -Because "$($a.Id) -> $t" } } }
+            if ($a.AppOnly) { foreach ($t in $a.Targets) { if ($t -ne 'Device') { $script:Nodes[$t].AppArgs | Should -Not -BeNullOrEmpty -Because "$($a.Id) -> $t" } } }
         }
+    }
+    It 'opens every right-click action that AZR.exe can show in AZR.exe, and the rest in PowerShell' {
+        $expectApp = 'MachinePolicyRetrieval', 'UserPolicyRetrieval', 'HardwareInventory', 'SoftwareInventory', 'DiscoveryDataCollection', 'SoftwareUpdatesScan', 'SoftwareUpdatesEvaluation',
+        'ApplicationEvaluation', 'FileCollection', 'SoftwareMeteringUsage', 'WindowsInstallerSource', 'SendUnsentStateMessages', 'ComplianceEvaluation', 'RefreshUpdateCompliance',
+        'ClientCache', 'BitLockerDetail', 'DeviceInfo', 'Services', 'LocalAdmins', 'EventLog'
+        foreach ($id in $expectApp) { ($script:AllActions | Where-Object Id -eq $id).App | Should -Not -BeNullOrEmpty -Because $id }
+    }
+    It 'passes the action and the page section to AZR.exe, and keeps collections on PowerShell' {
+        $out = Join-Path $TestDrive 'appaction'
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
+        $dev = Get-Content -Raw (Join-Path $out 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml')
+        $dev | Should -Match '--page action --computer[^<]*--action HardwareInventory'
+        $dev | Should -Match '--page client --computer[^<]*--section &quot;Cache&quot;|--page client --computer[^<]*--section "Cache"'
+        $dev | Should -Match '--page security --computer[^<]*--section[^<]*BitLocker'
+        $col = Get-Content -Raw (Join-Path $out '3fd01cd1-9e01-461e-92cd-94866b8d1f39\AZR-RightClickTools.xml')
+        $col | Should -Not -Match '--page action'
+        $col | Should -Match '-Action HardwareInventory'
     }
     It 'uses only placeholders its node supports in AppArgs' {
         foreach ($n in $script:Nodes.Keys) {
