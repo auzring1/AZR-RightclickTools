@@ -59,11 +59,13 @@ public partial class App : Application
             AzrPage.Application => ObjectPages.Application(options.Application!, site, options.Demo),
             AzrPage.DistributionPoint => ObjectPages.DistributionPoint(options.DistributionPointName!, site, options.Demo),
             AzrPage.Kiosk => ObjectPages.Kiosk(options.Computer!, options.Demo),
+            AzrPage.Workflows => WorkflowPages.CreateWindow(options.Computer, options.Demo),
             AzrPage.BitLockerKey => Secret(DevicePages.BitLockerKey(options.Computer!, options.Demo), options.Demo),
             AzrPage.LapsPassword => Secret(DevicePages.LapsPassword(options.Computer!, options.Demo), options.Demo),
             _ => new HomeWindow(options.Demo),
         };
         MainWindow = window;
+        if (options.Section is { } section && window is Shell.ShellWindow shell) shell.Loaded += (_, _) => shell.SelectPage(section);
         if (options.Screenshot is { } shot)
         {
             window.Width = 1280;

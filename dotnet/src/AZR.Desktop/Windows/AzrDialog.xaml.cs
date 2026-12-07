@@ -33,10 +33,10 @@ public partial class AzrDialog : Window
     }
 
     /// <summary>Read: no prompt. Change: Yes/No. Destructive: type the device name (one row) or the row count.</summary>
-    public static bool ConfirmRisk(Window? owner, string action, Risk risk, int count, string target)
+    public static bool ConfirmRisk(Window? owner, string action, Risk risk, int count, string target, string noun = "item")
     {
         if (risk == Risk.Read) return true;
-        var what = count > 1 ? $"{count} selected items" : count == 1 ? "the selected item" : target;
+        var what = count > 1 ? $"{count} selected {noun}s" : count == 1 ? $"the selected {noun}" : target;
         var d = new AzrDialog(owner, action, $"{action} on {what} ({target})?");
         d.OkButton.Content = action;
         if (risk == Risk.Destructive)

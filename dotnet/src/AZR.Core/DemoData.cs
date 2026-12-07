@@ -355,4 +355,30 @@ public static class DemoData
         new("Registry key", "HKEY_LOCAL_MACHINE\\SOFTWARE\\Contoso\\Kiosk", "Yes", null),
         new("File or folder", "C:\\ProgramData\\Contoso\\Kiosk\\Cache", "After restart", "C:"),
     ];
+
+    public static List<WorkflowRow> Workflows() =>
+        WorkflowSamples.All.Select((w, i) => WorkflowRows.Row(w, new DateTime(2026, 12, 7, 9, 30, 0).AddDays(-i * 3))).ToList();
+
+    /// <summary>Steps of the first sample, the workflow the demo window has open.</summary>
+    public static List<WorkflowStepRow> WorkflowSteps() => WorkflowRows.StepRows(WorkflowSamples.All[3]).ToList();
+
+    public static List<StepResult> WorkflowRuns()
+    {
+        var wf = WorkflowSamples.All[3];
+        var start = new DateTime(2026, 12, 7, 8, 15, 0);
+        var rows = new List<StepResult>();
+        string[] messages = ["84 GB free on C:.", "Requested.", "Requested.", null!, "Restart requested.", "Back online, started 12/7/2026 8:21 AM."];
+        double[] seconds = [1.2, 0.8, 0.7, 60, 1.1, 142.6];
+        foreach (var (device, fail) in new[] { ("KIOSK-0114", false), ("KIOSK-0115", false), ("KIOSK-0210", true) })
+        {
+            for (var i = 0; i < wf.Steps.Count; i++)
+            {
+                var outcome = !fail || i < 4 ? WorkflowRunner.Succeeded : i == 4 ? WorkflowRunner.Failed : WorkflowRunner.Skipped;
+                var message = outcome == WorkflowRunner.Failed ? "Cannot reach KIOSK-0210 over WS-Man or DCOM: The RPC server is unavailable."
+                    : outcome == WorkflowRunner.Skipped ? "Skipped because step 5 failed." : messages[i];
+                rows.Add(new(start.AddSeconds(i * 20), wf.Name, device, i + 1, WorkflowText.Describe(wf.Steps[i]), outcome, message, outcome == WorkflowRunner.Skipped ? 0 : seconds[i], "Live"));
+            }
+        }
+        return rows;
+    }
 }

@@ -37,7 +37,10 @@ jobs:
             @{ Name = 'user'; Args = @('--page', 'user', '--user', 'CONTOSO\jrivera') },
             @{ Name = 'app'; Args = @('--page', 'app', '--app', 'Chrome') },
             @{ Name = 'dp'; Args = @('--page', 'dp', '--dp', 'DP02.contoso.com') },
-            @{ Name = 'kiosk'; Args = @('--page', 'kiosk', '--computer', 'DEMO-KIOSK01') }
+            @{ Name = 'kiosk'; Args = @('--page', 'kiosk', '--computer', 'DEMO-KIOSK01') },
+            @{ Name = 'workflows'; Args = @('--page', 'workflows') },
+            @{ Name = 'workflow-steps'; Args = @('--page', 'workflows', '--section', 'Steps') },
+            @{ Name = 'workflow-runs'; Args = @('--page', 'workflows', '--section', 'Runs') }
           )
           foreach ($r in $runs) {
             $out = Join-Path (Resolve-Path shots) "$($r.Name).png"

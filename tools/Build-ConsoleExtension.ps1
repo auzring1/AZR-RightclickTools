@@ -56,7 +56,7 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
             if ($a.App) {
                 foreach ($t in @($a.Targets)) {
                     if ($Nodes.ContainsKey($t) -and $t -ne 'Device' -and -not $Nodes[$t].AppArgs) { $errors.Add("[$id] target '$t' has no AppArgs, so it cannot open an App page.") }

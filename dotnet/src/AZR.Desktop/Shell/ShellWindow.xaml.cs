@@ -45,6 +45,15 @@ public partial class ShellWindow : Window
         Closed += (_, _) => { foreach (var p in _pages) p.Cts?.Cancel(); };
     }
 
+    /// <summary>Shows the page with this title (ignoring case), if there is one.</summary>
+    public bool SelectPage(string title)
+    {
+        var at = _pages.FindIndex(p => p.Def.Title.Equals(title, StringComparison.OrdinalIgnoreCase));
+        if (at < 0) return false;
+        Nav.SelectedIndex = at;
+        return true;
+    }
+
     public void AddHeaderButton(UIElement element) => HeaderRight.Children.Add(element);
 
     /// <summary>Adds a control (for example a filter) to the bar under the toolbar.</summary>
@@ -158,25 +167,35 @@ public partial class ShellWindow : Window
         var rows = action.NeedsSelection ? Grid.SelectedItems.Cast<object>().ToList() : [];
         if (action.NeedsSelection && rows.Count == 0) return;
         var target = _targets.FirstOrDefault() ?? "target";
-        if (!AzrDialog.ConfirmRisk(this, action.Label, action.Risk, rows.Count, target))
+        if (!action.Confirms && !AzrDialog.ConfirmRisk(this, action.Label, action.Risk, rows.Count, target))
         {
             WriteAudit(action, Outcome.Cancelled, null);
             StatusText.Text = "Cancelled.";
             return;
         }
         var failures = 0;
+        var cancelled = false;
         Overlay.Visibility = Visibility.Visible;
         OverlayText.Text = $"{action.Label}...";
         foreach (var row in rows.DefaultIfEmpty(null!))
         {
             try { await action.Run(row, CancellationToken.None); }
+            catch (OperationCanceledException) { cancelled = true; break; }
             catch (Exception ex) { failures++; AddError($"{action.Label}: {ex.Message}"); }
         }
         Overlay.Visibility = Visibility.Collapsed;
+        if (cancelled && failures == 0)
+        {
+            WriteAudit(action, Outcome.Cancelled, null);
+            StatusText.Text = "Cancelled.";
+            await ReloadCurrentAsync();
+            return;
+        }
         var outcome = failures == 0 ? Outcome.Success : failures < Math.Max(rows.Count, 1) ? Outcome.Partial : Outcome.Failure;
         WriteAudit(action, outcome, failures > 0 ? $"{failures} of {rows.Count} failed" : null);
         StatusText.Text = failures == 0 ? $"{action.Label}: requested for {rows.Count} item(s)." : $"{action.Label}: {failures} of {rows.Count} failed. See errors.";
-        await LoadAsync(_current);
+        // An action can change what the other pages show, so they load again the next time they are opened.
+        await ReloadCurrentAsync();
     }
 
     private void WriteAudit(RowAction action, Outcome outcome, string? message)
