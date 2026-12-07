@@ -154,7 +154,8 @@ public partial class ShellWindow : Window
     private async void Action_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: RowAction action } || _current is null) return;
-        var rows = Grid.SelectedItems.Cast<object>().ToList();
+        // Device-wide actions (NeedsSelection false) run once, whatever happens to be selected in the grid.
+        var rows = action.NeedsSelection ? Grid.SelectedItems.Cast<object>().ToList() : [];
         if (action.NeedsSelection && rows.Count == 0) return;
         var target = _targets.FirstOrDefault() ?? "target";
         if (!AzrDialog.ConfirmRisk(this, action.Label, action.Risk, rows.Count, target))

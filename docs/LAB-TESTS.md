@@ -72,5 +72,16 @@ The menu entries are in the console on the node folders found with `tools\Get-AZ
 - [ ] **Application**: `SMS_DeploymentSummary` with `FeatureType = 1` and `SoftwareName` returns the deployments you see in the console, with matching counts and Required or Available
 - [ ] **Distribution Point**: content for the named server matches *Content Status*; *Redistribute* queues the content again
 
+## 9. Kiosk Manager (AZR.exe `--page kiosk --computer <device>`)
+Use a disposable test device with the Unified Write Filter feature turned on (Windows Enterprise, Education or IoT: *Turn Windows features on or off > Device Lockdown > Unified Write Filter*). Everything here goes through `root\standardcimv2\embedded`, so the class, property and method names are the main thing to confirm.
+- [ ] A device without the feature shows the "not available" message instead of an unhandled error
+- [ ] Overview: filter state, overlay type and maximum size, overlay in use and free match `uwfmgr.exe get-config` and `get-overlay` on the device
+- [ ] *Turn on* and *Turn off* change the next-session state ("Turns on after restart"), and the state is right after a restart
+- [ ] Volumes: *Protect* and *Unprotect* match `uwfmgr volume get-config C:`; the "Changing at restart" text is right before and after a restart
+- [ ] Exclusions: *Add file or folder* (try `C:\ProgramData\Test`) and *Add registry key* (`HKLM\SOFTWARE\Test`) appear in the list as "After restart", then "Yes" after a restart; compare with `uwfmgr file get-exclusions` and `uwfmgr registry get-exclusions`. The `GetExclusions` out parameter names (`ExcludedFiles`, `ExcludedKeys`) and the `FileName` and `RegistryKey` properties are the most likely to differ. *Remove* takes the exclusion away
+- [ ] Adding `C:\Windows` is refused; a path with `..` or a UNC path is refused
+- [ ] *Reset* and *Restart* ask for the typed device name; restart really restarts and the overlay is gone afterwards
+- [ ] Not done yet: overlay size and type, committing a file or registry change, and kiosk profiles (Assigned Access and Shell Launcher)
+
 ## Known assumptions to confirm
 Node GUIDs and `ResourceID`/`CollectionID` placeholders; `SMS_Client.RepairClient` method name; client cache classes under `root\ccm\SoftMgmtAgent`; status message severity bits; Graph endpoints `informationProtection/bitlocker/recoveryKeys` and `directory/deviceLocalCredentials`; tab loaders run on the UI thread, so large tabs freeze the window until loaded.

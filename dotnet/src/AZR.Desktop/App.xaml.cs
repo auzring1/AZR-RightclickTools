@@ -58,6 +58,7 @@ public partial class App : Application
             AzrPage.User => ObjectPages.User(options.User!, site, options.Demo),
             AzrPage.Application => ObjectPages.Application(options.Application!, site, options.Demo),
             AzrPage.DistributionPoint => ObjectPages.DistributionPoint(options.DistributionPointName!, site, options.Demo),
+            AzrPage.Kiosk => ObjectPages.Kiosk(options.Computer!, options.Demo),
             AzrPage.BitLockerKey => Secret(DevicePages.BitLockerKey(options.Computer!, options.Demo), options.Demo),
             AzrPage.LapsPassword => Secret(DevicePages.LapsPassword(options.Computer!, options.Demo), options.Demo),
             _ => new HomeWindow(options.Demo),

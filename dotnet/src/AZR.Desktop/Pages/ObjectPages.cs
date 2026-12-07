@@ -64,4 +64,46 @@ public static class ObjectPages
         ];
         return new ShellWindow($"Distribution Point - {dp}", $"Content on this distribution point, failed items first. {Where(site)}.", pages, [dp]);
     }
+
+    public static ShellWindow Kiosk(string computer, bool demo)
+    {
+        var uwf = new KioskService(computer);
+        RowAction Device(string label, Risk risk, Func<CancellationToken, Task> run) =>
+            new(label, risk, (_, ct) => demo ? Pretend(ct) : run(ct), NeedsSelection: false);
+
+        // The input dialogs run before the first await, so they are shown on the UI thread.
+        async Task AddFile(CancellationToken ct)
+        {
+            var path = Windows.FormDialog.Ask(null, "Add file or folder exclusion", "Full path on the device, for example C:\\ProgramData\\Contoso\\Logs", okText: "Add");
+            if (path is not null) await (demo ? Pretend(ct) : uwf.AddFileExclusionAsync(path, ct));
+        }
+        async Task AddRegistry(CancellationToken ct)
+        {
+            var key = Windows.FormDialog.Ask(null, "Add registry key exclusion", "Key under HKEY_LOCAL_MACHINE, for example HKEY_LOCAL_MACHINE\\SOFTWARE\\Contoso", okText: "Add");
+            if (key is not null) await (demo ? Pretend(ct) : uwf.AddRegistryExclusionAsync(key, ct));
+        }
+
+        PageDefinition[] pages =
+        [
+            new("Overview", Glyphs.Shield, demo ? Demo(DemoData.KioskOverview) : Rows(uwf.OverviewAsync), Actions:
+            [
+                Device("Turn on", Risk.Change, ct => uwf.SetFilterAsync(true, ct)),
+                Device("Turn off", Risk.Change, ct => uwf.SetFilterAsync(false, ct)),
+                Device("Restart", Risk.Destructive, uwf.RestartAsync),
+                Device("Reset", Risk.Destructive, uwf.ResetSettingsAsync),
+            ]),
+            new("Volumes", Glyphs.Disk, demo ? Demo(DemoData.KioskVolumes) : Rows(uwf.VolumesAsync), Charts: r => UwfText.VolumeCharts(r.Cast<UwfVolumeRow>().ToList()), Actions:
+            [
+                new RowAction("Protect", Risk.Change, (r, ct) => demo ? Pretend(ct) : uwf.SetProtectedAsync((UwfVolumeRow)r, true, ct)),
+                new RowAction("Unprotect", Risk.Change, (r, ct) => demo ? Pretend(ct) : uwf.SetProtectedAsync((UwfVolumeRow)r, false, ct)),
+            ], EmptyText: "No volumes are listed by the Unified Write Filter."),
+            new("Exclusions", Glyphs.Blocked, demo ? Demo(DemoData.KioskExclusions) : Rows(uwf.ExclusionsAsync), Actions:
+            [
+                Device("Add file or folder...", Risk.Change, AddFile),
+                Device("Add registry key...", Risk.Change, AddRegistry),
+                new RowAction("Remove", Risk.Change, (r, ct) => demo ? Pretend(ct) : uwf.RemoveExclusionAsync((UwfExclusionRow)r, ct)),
+            ], EmptyText: "Nothing is excluded from the write filter."),
+        ];
+        return new ShellWindow($"Kiosk Manager - {computer}", $"Unified Write Filter on the device. Changes apply after a restart. {(demo ? "Demo data: nothing is contacted." : string.Empty)}".Trim(), pages, [computer]);
+    }
 }

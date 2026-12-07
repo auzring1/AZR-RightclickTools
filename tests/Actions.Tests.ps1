@@ -151,7 +151,7 @@ Describe 'Build-ConsoleExtension' {
     It 'generates one menu entry per action per target' {
         $dev = [xml](Get-Content -Raw (Join-Path $script:Out 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml'))
         $count = @($dev.SelectNodes('//ActionDescription[@Class="Executable"]')).Count
-        $count | Should -Be @($script:AllActions | Where-Object { $_.Targets -contains 'Device' }).Count
+        $count | Should -Be @($script:AllActions | Where-Object { $_.Targets -contains 'Device' -and -not $_.AppOnly }).Count
     }
     It 'refuses an invalid manifest and lists the problems' {
         $bad = Join-Path $TestDrive 'bad.psd1'
