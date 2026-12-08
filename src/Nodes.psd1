@@ -17,6 +17,9 @@
         Verified     = $false
         TargetArgs   = '-CollectionId "##SUB:CollectionID##"'
         Placeholders = @('CollectionID', 'Name', '__Server', '__Namespace')
+        # AZR.exe runs the action on every member and shows one result row per device. Only quick actions (--page action) work on a collection.
+        AppArgs      = '--page {0} --collection "##SUB:CollectionID##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"'
+        AppPages     = @('action')
     }
     # Nodes found with tools\Get-AZRConsoleNodes.ps1 on Austin's console (2026-12-07). The folder exists on that console and the
     # node kind was inferred from the menu entries other extensions already have on it, so Verified stays $false until a

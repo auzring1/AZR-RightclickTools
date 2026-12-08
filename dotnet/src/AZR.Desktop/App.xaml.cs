@@ -27,15 +27,8 @@ public partial class App : Application
             return;
         }
 
-        if (options.Page == AzrPage.Action)
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            Shutdown(await QuickActionRunner.RunAsync(options));
-            return;
-        }
-
         SiteConnection? site = null;
-        if (LaunchOptions.NeedsSite(options.Page) && !options.Demo)
+        if (options.SiteNeeded && !options.Demo)
         {
             try { site = await SiteSettings.ResolveAsync(options.SiteServer, options.SiteCode); }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -45,6 +38,13 @@ public partial class App : Application
                 return;
             }
             if (site is null) { Shutdown(0); return; }
+        }
+
+        if (options.Page == AzrPage.Action)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(await QuickActionRunner.RunAsync(options, site));
+            return;
         }
 
         Window window = options.Page switch

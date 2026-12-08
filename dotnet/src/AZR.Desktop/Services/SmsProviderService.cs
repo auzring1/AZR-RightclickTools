@@ -206,4 +206,89 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
                 ContentDashboard.StateText(s.State), s.Detail ?? string.Empty, s.Updated, s.Nal, s.State))
             .OrderBy(r => ContentDashboard.IsFailed(r.StateCode) ? 0 : r.StateCode == 0 ? 2 : 1).ThenBy(r => r.Package, StringComparer.OrdinalIgnoreCase).ToList();
     }, ct);
+
+    // ---- collections and device records (right-click actions) ----
+
+    private static string Num(long v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Name and kind of one collection. CollectionType 2 is a device collection.</summary>
+    public Task<(string Name, int Type, int Members)> CollectionAsync(string collectionId, CancellationToken ct) => With(c =>
+    {
+        var id = Validation.CollectionId(collectionId);
+        var i = c.Query(Ns, "SMS_Collection", ct, $"CollectionID = '{id}'").FirstOrDefault() ?? throw new InvalidOperationException($"Collection {id} was not found on site {site.SiteCode}.");
+        return (i.Str("Name") ?? id, i.Int("CollectionType") ?? 0, i.Int("MemberCount") ?? 0);
+    }, ct);
+
+    /// <summary>The member devices of a collection (a collection of users has none with a name).</summary>
+    public Task<List<CollectionMemberRow>> MembersAsync(string collectionId, CancellationToken ct) => With(c =>
+        c.Query(Ns, "SMS_FullCollectionMembership", ct, $"CollectionID = '{Validation.CollectionId(collectionId)}'")
+            .Where(i => i.Str("Name") is not null)
+            .Select(i => new CollectionMemberRow(i.Long("ResourceID") ?? 0, i.Str("Name")!, i.Bool("IsClient") || i.Int("IsClient") == 1, i.Bool("IsActive") || i.Int("IsActive") == 1))
+            .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList(), ct);
+
+    public Task<CollectionSummaryRow> CollectionSummaryAsync(string collectionId, CancellationToken ct) => With(c =>
+    {
+        var id = Validation.CollectionId(collectionId);
+        var coll = c.Query(Ns, "SMS_Collection", ct, $"CollectionID = '{id}'").FirstOrDefault() ?? throw new InvalidOperationException($"Collection {id} was not found on site {site.SiteCode}.");
+        var members = c.Query(Ns, "SMS_FullCollectionMembership", ct, $"CollectionID = '{id}'");
+        var clients = members.Count(i => i.Bool("IsClient") || i.Int("IsClient") == 1);
+        var active = members.Count(i => i.Bool("IsActive") || i.Int("IsActive") == 1);
+        return new CollectionSummaryRow(id, coll.Str("Name") ?? id, members.Count, clients, members.Count - clients, active, Math.Max(0, clients - active), coll.Str("LimitToCollectionID"), coll.Date("LastMemberChangeTime"));
+    }, ct);
+
+    private static CimInstance Device(CimClient c, string name, string ns, CancellationToken ct)
+    {
+        var found = c.Query(ns, "SMS_R_System", ct, $"Name = '{Validation.ComputerName(name)}'");
+        return found.Count switch
+        {
+            0 => throw new InvalidOperationException($"{name} was not found in ConfigMgr."),
+            1 => found[0],
+            _ => throw new InvalidOperationException($"The name {name} matches {found.Count} records in ConfigMgr, so it is not used here. Remove the duplicates in the console first."),
+        };
+    }
+
+    private static string CollectionKind(int type) => type switch { 1 => "User", 2 => "Device", _ => "Other" };
+
+    /// <summary>The collections one device is a member of.</summary>
+    public Task<List<DeviceCollectionRow>> CollectionsOfDeviceAsync(string computer, CancellationToken ct) => With(c =>
+    {
+        var rid = Device(c, computer, Ns, ct).Long("ResourceID") ?? 0;
+        var ids = c.Query(Ns, "SMS_FullCollectionMembership", ct, $"ResourceID = {Num(rid)}").Select(i => i.Str("CollectionID") ?? string.Empty).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return c.Query(Ns, "SMS_Collection", ct).Where(i => ids.Contains(i.Str("CollectionID") ?? string.Empty))
+            .Select(i => new DeviceCollectionRow(i.Str("Name") ?? "?", i.Str("CollectionID") ?? string.Empty, CollectionKind(i.Int("CollectionType") ?? 0), i.Int("MemberCount") ?? 0))
+            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }, ct);
+
+    /// <summary>All device collections, for the "add to collection" choice.</summary>
+    public Task<List<DeviceCollectionRow>> DeviceCollectionsAsync(CancellationToken ct) => With(c =>
+        c.Query(Ns, "SMS_Collection", ct, "CollectionType = 2")
+            .Select(i => new DeviceCollectionRow(i.Str("Name") ?? "?", i.Str("CollectionID") ?? string.Empty, "Device", i.Int("MemberCount") ?? 0))
+            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList(), ct);
+
+    /// <summary>Recent status messages of one device, newest first.</summary>
+    public Task<List<StatusMessageRow>> StatusMessagesAsync(string computer, int hours, int max, CancellationToken ct) => With(c =>
+        c.Query(Ns, "SMS_StatMsgWithInsStrings", ct, $"MachineName = '{Validation.ComputerName(computer)}' AND Time >= '{SmsText.WmiUtc(DateTime.UtcNow.AddHours(-hours))}'")
+            .Select(i => new StatusMessageRow(i.Date("Time"), SmsText.Severity(i.Long("Severity") ?? 0), i.Str("Component") ?? string.Empty, i.Str("MessageID") ?? string.Empty, i.Str("ModuleName") ?? string.Empty,
+                string.Join(" | ", new[] { i.Str("InsString1"), i.Str("InsString2"), i.Str("InsString3") }.Where(x => !string.IsNullOrEmpty(x)))))
+            .OrderByDescending(r => r.Time).Take(max).ToList(), ct);
+
+    /// <summary>Adds or removes the device's direct membership rule. Query rules are not touched. The collection must be a device collection.</summary>
+    public Task SetDirectRuleAsync(string collectionId, string computer, bool add, CancellationToken ct) => With(c =>
+    {
+        var id = Validation.CollectionId(collectionId);
+        var collection = c.Query(Ns, "SMS_Collection", ct, $"CollectionID = '{id}'").FirstOrDefault() ?? throw new InvalidOperationException($"Collection {id} was not found.");
+        if (collection.Int("CollectionType") != 2) throw new InvalidOperationException($"Collection {id} is not a device collection.");
+        var device = Device(c, computer, Ns, ct);
+        var rule = new CimInstance("SMS_CollectionRuleDirect");
+        rule.CimInstanceProperties.Add(CimProperty.Create("ResourceClassName", "SMS_R_System", CimType.String, CimFlags.None));
+        rule.CimInstanceProperties.Add(CimProperty.Create("ResourceID", (uint)(device.Long("ResourceID") ?? 0), CimType.UInt32, CimFlags.None));
+        rule.CimInstanceProperties.Add(CimProperty.Create("RuleName", computer, CimType.String, CimFlags.None));
+        c.InvokeOn(Ns, collection, add ? "AddMembershipRule" : "DeleteMembershipRule", [CimMethodParameter.Create("collectionRule", rule, CimType.Instance, CimFlags.In)]);
+    }, ct);
+
+    /// <summary>The MAC addresses ConfigMgr stored for the device (may be empty or hold placeholders; see WakeOnLan.Usable).</summary>
+    public Task<IReadOnlyList<string>> MacAddressesAsync(string computer, CancellationToken ct) => With<IReadOnlyList<string>>(c => Device(c, computer, Ns, ct).Strs("MACAddresses"), ct);
+
+    /// <summary>Deletes the device record from ConfigMgr (not from AD). Refused when the name matches more than one record.</summary>
+    public Task DeleteDeviceByNameAsync(string computer, CancellationToken ct) => With(c => c.Delete(Ns, Device(c, computer, Ns, ct)), ct);
 }

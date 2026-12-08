@@ -90,6 +90,9 @@ public static partial class DeviceText
             _ => throw new ArgumentOutOfRangeException(nameof(task)),
         };
 
+    /// <summary>A Windows directory reported by the device, checked before it goes into a command line.</summary>
+    public static string TrimDirectory(string dir) => TrimDir(dir);
+
     private static string TrimDir(string dir)
     {
         if (string.IsNullOrWhiteSpace(dir) || dir.IndexOfAny(['"', '\r', '\n', '%']) >= 0 || !Regex.IsMatch(dir, @"^[A-Za-z]:\\"))

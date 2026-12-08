@@ -9,7 +9,8 @@
 #   App         optional: page of the C# desktop app (AZR.exe) that replaces the PowerShell window when the app is installed.
 #               'action' runs a client cycle without a window and needs AppAction (an id in dotnet\src\AZR.Core\QuickActions.cs).
 #   AppSection  optional: the page of the AZR.exe window to open (for example Cache), passed as --section
-#   Nodes with no AppArgs template (collections) keep the PowerShell handler, so an App page is only used on a single device.
+#   BulkAction  optional: the quick action (an id in QuickActions.cs) that runs on every member when the menu is on a collection, for
+#               actions whose device version is a window (App = 'sysinfo'). Collections only ever open App = 'action' items.
 @{
     SchemaVersion = 2
     Menu = 'AZR Tools'
@@ -38,54 +39,54 @@
             Actions = @(
                 @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; App = 'rsc'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
                 @{ Id = 'ClientInformation'; Name = 'Client Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:ClientInformation'; App = 'client'; Description = 'Client version, site and management point, last inventory cycles, all client actions, cache contents and components.' }
-                @{ Id = 'ClientHealthCheck';  Name = 'Run Client Health Check';   Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Starts the Configuration Manager Health Evaluation task on the client.' }
+                @{ Id = 'ClientHealthCheck';  Name = 'Run Client Health Check';   Targets = 'Device', 'Collection'; Risk = 'Change'; App = 'action'; AppAction = 'ClientHealthCheck'; Description = 'Starts the Configuration Manager Health Evaluation task on the client.' }
                 @{ Id = 'ClientCache';        Name = 'View Client Cache';         Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'client'; AppSection = 'Cache'; Description = 'Shows cache size, location and cached content.' }
-                @{ Id = 'ClearClientCache';   Name = 'Clear Client Cache';        Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Deletes cached content on the client (it is downloaded again when needed).' }
-                @{ Id = 'SetClientCacheSize'; Name = 'Set Client Cache Size...';  Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Changes the client cache size in MB.' }
-                @{ Id = 'RestartCcmExec';     Name = 'Restart ConfigMgr Client Service'; Targets = 'Device'; Risk = 'Change'; Description = 'Restarts the CcmExec service.' }
-                @{ Id = 'StopCcmExec';        Name = 'Stop ConfigMgr Client Service'; Targets = 'Device'; Risk = 'Change'; Description = 'Stops the CcmExec service (stops all client activity until it is started again).' }
-                @{ Id = 'RepairClient';       Name = 'Repair ConfigMgr Client';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Starts a client repair.' }
-                @{ Id = 'UninstallClient';    Name = 'Uninstall ConfigMgr Client'; Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Uninstalls the client; the device stops being managed until it is reinstalled.' }
-                @{ Id = 'ShowCollections';       Name = 'Show Collections of Device'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Lists the collections the device is a member of.' }
-                @{ Id = 'AddToCollection';       Name = 'Add to Collection...';       Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Adds the device to a device collection with a direct rule.' }
-                @{ Id = 'RemoveFromCollection';  Name = 'Remove from Collection...';  Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Removes the device direct membership rule from a collection.' }
-                @{ Id = 'StatusMessages';        Name = 'Status Messages (last 24 h)'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Shows recent status messages for the device.' }
-                @{ Id = 'CollectionSummary';     Name = 'Collection Health Summary';  Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; Description = 'Members, clients, active clients and last membership change.' }
-                @{ Id = 'ExportMembers';         Name = 'Export Members to CSV';      Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Description = 'Writes the member list to a CSV file.' }
-                @{ Id = 'ClientLogs';         Name = 'Open ConfigMgr Client Logs'; Targets = 'Device'; Risk = 'Read'; Description = 'Opens C:\Windows\CCM\Logs.' }
+                @{ Id = 'ClearClientCache';   Name = 'Clear Client Cache';        Targets = 'Device', 'Collection'; Risk = 'Change'; App = 'action'; AppAction = 'ClearClientCache'; Description = 'Deletes cached content on the client (it is downloaded again when needed).' }
+                @{ Id = 'SetClientCacheSize'; Name = 'Set Client Cache Size...';  Targets = 'Device', 'Collection'; Risk = 'Change'; App = 'action'; AppAction = 'SetClientCacheSize'; Description = 'Changes the client cache size in MB.' }
+                @{ Id = 'RestartCcmExec';     Name = 'Restart ConfigMgr Client Service'; Targets = 'Device'; Risk = 'Change'; App = 'action'; AppAction = 'RestartCcmExec'; Description = 'Restarts the CcmExec service.' }
+                @{ Id = 'StopCcmExec';        Name = 'Stop ConfigMgr Client Service'; Targets = 'Device'; Risk = 'Change'; App = 'action'; AppAction = 'StopCcmExec'; Description = 'Stops the CcmExec service (stops all client activity until it is started again).' }
+                @{ Id = 'RepairClient';       Name = 'Repair ConfigMgr Client';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; App = 'action'; AppAction = 'RepairClient'; Description = 'Starts a client repair.' }
+                @{ Id = 'UninstallClient';    Name = 'Uninstall ConfigMgr Client'; Targets = 'Device', 'Collection'; Risk = 'Destructive'; App = 'action'; AppAction = 'UninstallClient'; Description = 'Uninstalls the client; the device stops being managed until it is reinstalled.' }
+                @{ Id = 'ShowCollections';       Name = 'Show Collections of Device'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'action'; AppAction = 'ShowCollections'; Description = 'Lists the collections the device is a member of.' }
+                @{ Id = 'AddToCollection';       Name = 'Add to Collection...';       Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'AddToCollection'; Description = 'Adds the device to a device collection with a direct rule.' }
+                @{ Id = 'RemoveFromCollection';  Name = 'Remove from Collection...';  Targets = 'Device'; Risk = 'Change'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'RemoveFromCollection'; Description = 'Removes the device direct membership rule from a collection.' }
+                @{ Id = 'StatusMessages';        Name = 'Status Messages (last 24 h)'; Targets = 'Device'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'action'; AppAction = 'StatusMessages'; Description = 'Shows recent status messages for the device.' }
+                @{ Id = 'CollectionSummary';     Name = 'Collection Health Summary';  Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'action'; AppAction = 'CollectionSummary'; Description = 'Members, clients, active clients and last membership change.' }
+                @{ Id = 'ExportMembers';         Name = 'Export Members to CSV';      Targets = 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'ExportMembers'; Description = 'Writes the member list to a CSV file.' }
+                @{ Id = 'ClientLogs';         Name = 'Open ConfigMgr Client Logs'; Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'ClientLogs'; Description = 'Opens C:\Windows\CCM\Logs.' }
             )
         }
         @{
             Name = 'Console Tools'
             Actions = @(
-                @{ Id = 'WakeOnLan';       Name = 'Wake-on-LAN';              Targets = 'Device', 'Collection'; Risk = 'Change'; Requires = 'SmsProvider'; Description = 'Sends a magic packet using the MAC address stored in ConfigMgr.' }
-                @{ Id = 'Restart';         Name = 'Restart (60 s warning)';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Restarts the computer after a 60 second warning.' }
-                @{ Id = 'Shutdown';        Name = 'Shut Down (60 s warning)'; Targets = 'Device', 'Collection'; Risk = 'Destructive'; Description = 'Shuts the computer down after a 60 second warning.' }
-                @{ Id = 'AbortShutdown';   Name = 'Cancel Pending Restart/Shutdown'; Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; Description = 'Cancels a delayed restart or shutdown.' }
-                @{ Id = 'GpUpdate';        Name = 'Group Policy Update';      Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; Description = 'Runs gpupdate /force.' }
-                @{ Id = 'SendNotification'; Name = 'Send Message to User...'; Targets = 'Device', 'Collection'; Risk = 'Change'; Description = 'Shows a message to the logged-on users.' }
+                @{ Id = 'WakeOnLan';       Name = 'Wake-on-LAN';              Targets = 'Device', 'Collection'; Risk = 'Change'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'WakeOnLan'; Description = 'Sends a magic packet using the MAC address stored in ConfigMgr.' }
+                @{ Id = 'Restart';         Name = 'Restart (60 s warning)';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; App = 'action'; AppAction = 'Restart'; Description = 'Restarts the computer after a 60 second warning.' }
+                @{ Id = 'Shutdown';        Name = 'Shut Down (60 s warning)'; Targets = 'Device', 'Collection'; Risk = 'Destructive'; App = 'action'; AppAction = 'Shutdown'; Description = 'Shuts the computer down after a 60 second warning.' }
+                @{ Id = 'AbortShutdown';   Name = 'Cancel Pending Restart/Shutdown'; Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; App = 'action'; AppAction = 'AbortShutdown'; Description = 'Cancels a delayed restart or shutdown.' }
+                @{ Id = 'GpUpdate';        Name = 'Group Policy Update';      Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; App = 'action'; AppAction = 'GpUpdate'; Description = 'Runs gpupdate /force.' }
+                @{ Id = 'SendNotification'; Name = 'Send Message to User...'; Targets = 'Device', 'Collection'; Risk = 'Change'; App = 'action'; AppAction = 'SendNotification'; Description = 'Shows a message to the logged-on users.' }
                 @{ Id = 'DeviceInfo'; Name = 'Live Device Info'; Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'sysinfo'; AppSection = 'Overview'; Description = 'Logged-on user, last boot, IP, disk, client version, pending reboot, BitLocker.' }
-                @{ Id = 'Ping';               Name = 'Ping / WinRM Test';       Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; Description = 'Checks ping and WinRM reachability.' }
-                @{ Id = 'Rdp';                Name = 'Remote Desktop (RDP)';    Targets = 'Device'; Risk = 'Read'; Description = 'Opens an RDP session.' }
-                @{ Id = 'RdpAdmin';           Name = 'Remote Desktop (Admin Console)'; Targets = 'Device'; Risk = 'Read'; Description = 'Opens an RDP admin session.' }
-                @{ Id = 'RemoteShell';        Name = 'Remote PowerShell';       Targets = 'Device'; Risk = 'Read'; Description = 'Opens an interactive PowerShell remoting session.' }
-                @{ Id = 'BrowseC';            Name = 'Browse C$';               Targets = 'Device'; Risk = 'Read'; Description = 'Opens the administrative C$ share.' }
-                @{ Id = 'ComputerManagement'; Name = 'Computer Management';     Targets = 'Device'; Risk = 'Read'; Description = 'Opens Computer Management for the device.' }
+                @{ Id = 'Ping';               Name = 'Ping / WinRM Test';       Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; App = 'action'; AppAction = 'Ping'; Description = 'Checks ping and WinRM reachability.' }
+                @{ Id = 'Rdp';                Name = 'Remote Desktop (RDP)';    Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'Rdp'; Description = 'Opens an RDP session.' }
+                @{ Id = 'RdpAdmin';           Name = 'Remote Desktop (Admin Console)'; Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'RdpAdmin'; Description = 'Opens an RDP admin session.' }
+                @{ Id = 'RemoteShell';        Name = 'Remote PowerShell';       Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'RemoteShell'; Description = 'Opens an interactive PowerShell remoting session.' }
+                @{ Id = 'BrowseC';            Name = 'Browse C$';               Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'BrowseC'; Description = 'Opens the administrative C$ share.' }
+                @{ Id = 'ComputerManagement'; Name = 'Computer Management';     Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'ComputerManagement'; Description = 'Opens Computer Management for the device.' }
                 @{ Id = 'SystemInfo';         Name = 'System Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:SystemInfo'; App = 'sysinfo'; Description = 'Software, services, processes, updates, profiles, sessions, local admins, disks and network, with service/process/profile/software actions.' }
-                @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; Description = 'Deletes the device record from ConfigMgr.' }
+                @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'DeleteFromConfigMgr'; Description = 'Deletes the device record from ConfigMgr.' }
             )
         }
         @{
             Name = 'Security Tools'
             Actions = @(
                 @{ Id = 'BitLockerDetail';      Name = 'BitLocker Details';              Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'security'; AppSection = 'BitLocker'; Description = 'Volumes, protection state, encryption method and protector types.' }
-                @{ Id = 'BitLockerRecoveryKey'; Name = 'BitLocker Recovery Key...';      Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; Description = 'Looks up recovery keys in Active Directory and Entra ID. Asks for a reason and is audited.' }
-                @{ Id = 'LapsStatus';           Name = 'LAPS Status';                    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; Description = 'LAPS flavor, account, last change and expiry. No passwords.' }
-                @{ Id = 'LapsPassword';         Name = 'LAPS Password...';               Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; Description = 'Shows the local administrator password. Asks for a reason and is audited.' }
-                @{ Id = 'LapsRotate';           Name = 'Force LAPS Password Rotation';   Targets = 'Device'; Risk = 'Change'; Requires = 'AD'; Description = 'Sets the LAPS expiry to now so the client rotates the password.' }
+                @{ Id = 'BitLockerRecoveryKey'; Name = 'BitLocker Recovery Key...';      Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; App = 'bitlocker-key'; Description = 'Looks up recovery keys in Active Directory and Entra ID. Asks for a reason and is audited.' }
+                @{ Id = 'LapsStatus';           Name = 'LAPS Status';                    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; App = 'action'; AppAction = 'LapsStatus'; Description = 'LAPS flavor, account, last change and expiry. No passwords.' }
+                @{ Id = 'LapsPassword';         Name = 'LAPS Password...';               Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; App = 'laps-password'; Description = 'Shows the local administrator password. Asks for a reason and is audited.' }
+                @{ Id = 'LapsRotate';           Name = 'Force LAPS Password Rotation';   Targets = 'Device'; Risk = 'Change'; Requires = 'AD'; App = 'action'; AppAction = 'LapsRotate'; Description = 'Sets the LAPS expiry to now so the client rotates the password.' }
                 @{ Id = 'WindowsSecurity';      Name = 'Remote Windows Security';      Targets = 'Device'; Risk = 'Read'; Ui = 'Window:WindowsSecurity'; App = 'security'; Description = 'Defender, firewall, Device Guard, Secure Boot, TPM and BitLocker state.' }
-                @{ Id = 'LocalAdmins';          Name = 'Local Administrators';           Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; App = 'sysinfo'; AppSection = 'Local Administrators'; Description = 'Members of the local Administrators group.' }
-                @{ Id = 'BitLockerCompliance';  Name = 'BitLocker Compliance (live)';    Targets = 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; Description = 'OS volume protection, recovery protector and AD key escrow per member.' }
+                @{ Id = 'LocalAdmins';          Name = 'Local Administrators';           Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Grid'; App = 'sysinfo'; AppSection = 'Local Administrators'; BulkAction = 'LocalAdmins'; Description = 'Members of the local Administrators group.' }
+                @{ Id = 'BitLockerCompliance';  Name = 'BitLocker Compliance (live)';    Targets = 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; App = 'action'; AppAction = 'BitLockerCompliance'; Description = 'OS volume protection, recovery protector and AD key escrow per member.' }
             )
         }
         @{

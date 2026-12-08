@@ -129,7 +129,7 @@ if (-not $WhatIfPreference) {
         catch { Write-Warning "Could not read $($f.FullName): $($_.Exception.Message)" }
     }
     if ($hasApp) {
-        Write-Host ("AZR.exe installed: {0} menu entries open it, {1} still use PowerShell (collections and actions without a window yet)." -f $viaApp, $viaPowerShell) -ForegroundColor Green
+        Write-Host ("AZR.exe installed: {0} menu entries open it, {1} still use PowerShell." -f $viaApp, $viaPowerShell) -ForegroundColor Green
     }
     else {
         Write-Host ("AZR.exe NOT installed: all {0} menu entries use PowerShell." -f ($viaApp + $viaPowerShell)) -ForegroundColor Red

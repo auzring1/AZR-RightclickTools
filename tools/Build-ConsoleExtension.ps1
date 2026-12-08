@@ -68,6 +68,8 @@ function Test-AZRManifestDefinition {
             if ($a.AppSection -and $a.AppSection -notmatch '^[A-Za-z ]{1,40}$') { $errors.Add("[$id] invalid AppSection '$($a.AppSection)'.") }
             if ($a.AppAction -and $a.App -ne 'action') { $errors.Add("[$id] AppAction only goes with App = 'action'.") }
             if ($a.App -eq 'action' -and -not $a.AppAction) { $errors.Add("[$id] App = 'action' needs an AppAction.") }
+            if ($a.BulkAction -and $a.BulkAction -notmatch '^[A-Za-z]{3,40}$') { $errors.Add("[$id] invalid BulkAction '$($a.BulkAction)'.") }
+            if ($a.BulkAction -and $a.Targets -notcontains 'Collection') { $errors.Add("[$id] BulkAction needs the Collection target.") }
             if ($a.AppOnly -and -not $a.App) { $errors.Add("[$id] AppOnly needs an App page.") }
         }
     }
@@ -109,11 +111,15 @@ function New-AZRActionXml {
             $file = 'PowerShell.exe'
             $params = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "{0}" -Action {1} {2} -SiteServer "##SUB:__Server##" -Namespace "##SUB:__Namespace##"' -f $Launcher, $a.Id, $Node.TargetArgs
             $appTemplate = if ($Node.AppArgs) { $Node.AppArgs } elseif ($Target -eq 'Device') { '--page {0} --computer "##SUB:Name##" --server "##SUB:__Server##" --namespace "##SUB:__Namespace##"' } else { $null }
-            if ($App -and $a.App -and $appTemplate) {
+            # On a collection the action opens AZR.exe's quick action runner: App = 'action' items, or BulkAction for items whose device version is a window.
+            $appPage = $a.App; $appAction = $a.AppAction; $appSection = $a.AppSection
+            if ($Node.AppPages -and $appPage -ne 'action' -and $a.BulkAction) { $appPage = 'action'; $appAction = $a.BulkAction; $appSection = $null }
+            if ($Node.AppPages -and $appPage -notin @($Node.AppPages)) { $appPage = $null }
+            if ($App -and $appPage -and $appTemplate) {
                 $file = $App
-                $params = $appTemplate -f $a.App
-                if ($a.AppAction) { $params += ' --action ' + $a.AppAction }
-                if ($a.AppSection) { $params += ' --section "' + $a.AppSection + '"' }
+                $params = $appTemplate -f $appPage
+                if ($appAction) { $params += ' --action ' + $appAction }
+                if ($appSection) { $params += ' --section "' + $appSection + '"' }
             }
             $name = ConvertTo-AZRXmlText $a.Name
             [void]$sb.AppendLine('        <ActionDescription Class="Executable" DisplayName="' + $name + '" MnemonicDisplayName="' + $name + '" Description="' + (ConvertTo-AZRXmlText $a.Description) + '">')
