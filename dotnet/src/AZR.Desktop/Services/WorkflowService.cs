@@ -10,6 +10,9 @@ public sealed class WorkflowDeviceService(string computer) : DeviceService(compu
 {
     private const string Ccm = @"root\ccm";
 
+    /// <summary>SMS_Client.TriggerSchedule is refused over WS-Man (0x8004101E) but works over DCOM, so DCOM goes first; WS-Man is the fallback.</summary>
+    protected override bool PreferDcom => true;
+
     public Task TriggerAsync(string scheduleId, CancellationToken ct) => With(c =>
         c.InvokeStatic(Ccm, "SMS_Client", "TriggerSchedule",
             [CimMethodParameter.Create("sScheduleID", ClientSchedules.Validate(scheduleId), CimType.String, CimFlags.In)]), ct);
