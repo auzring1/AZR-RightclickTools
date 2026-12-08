@@ -37,7 +37,7 @@ public partial class AzrDialog : Window
     {
         if (risk == Risk.Read) return true;
         var what = count > 1 ? $"{count} selected {noun}s" : count == 1 ? $"the selected {noun}" : target;
-        var d = new AzrDialog(owner, action, $"{action} on {what} ({target})?");
+        var d = new AzrDialog(owner, action, count == 0 ? $"{action} on {target}?" : $"{action} on {what} ({target})?");
         d.OkButton.Content = action;
         if (risk == Risk.Destructive)
         {

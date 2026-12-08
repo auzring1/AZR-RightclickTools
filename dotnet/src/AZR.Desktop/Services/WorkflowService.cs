@@ -58,6 +58,31 @@ public sealed class WorkflowDeviceService(string computer) : DeviceService(compu
 
     public Task<uint> RunAsync(string commandLine, CancellationToken ct) => With(c => c.StartProcess(commandLine), ct);
 
+    /// <summary>Starts a command whose line is built from the device's Windows directory (see <see cref="RemoteCommands"/>).</summary>
+    public Task<uint> StartCommandAsync(Func<string, string> build, CancellationToken ct) => With(c =>
+    {
+        var win = c.Query(Cimv2, "Win32_OperatingSystem", ct).FirstOrDefault()?.Str("WindowsDirectory") ?? @"C:\Windows";
+        return c.StartProcess(build(win));
+    }, ct);
+
+    /// <summary>SMS_Client.RepairClient, or ccmrepair.exe when the client does not offer the method.</summary>
+    public Task RepairClientAsync(CancellationToken ct) => With(c =>
+    {
+        try { c.InvokeStatic(Ccm, "SMS_Client", "RepairClient", []); }
+        catch (CimException ex) when (!CimClient.IsProtocolRefusal(ex))
+        {
+            var win = c.Query(Cimv2, "Win32_OperatingSystem", ct).FirstOrDefault()?.Str("WindowsDirectory") ?? @"C:\Windows";
+            c.StartProcess(RemoteCommands.Command("RepairClient", win));
+        }
+    }, ct);
+
+    public Task SetCacheSizeAsync(int megabytes, CancellationToken ct) => With(c =>
+    {
+        const string ns = @"root\ccm\SoftMgmtAgent";
+        var cfg = c.TryQuery(ns, "CacheConfig", ct).FirstOrDefault() ?? throw new InvalidOperationException("CacheConfig was not found; is the ConfigMgr client installed?");
+        c.SetProperty(ns, cfg, "Size", (uint)megabytes);
+    }, ct);
+
     /// <summary>Free space in GB on a drive such as "C:".</summary>
     public Task<double> FreeGbAsync(string drive, CancellationToken ct) => With(c =>
     {

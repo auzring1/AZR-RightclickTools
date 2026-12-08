@@ -92,7 +92,9 @@ Describe 'Action manifest (schema v2)' {
     It 'opens every right-click action that AZR.exe can show in AZR.exe, and the rest in PowerShell' {
         $expectApp = 'MachinePolicyRetrieval', 'UserPolicyRetrieval', 'HardwareInventory', 'SoftwareInventory', 'DiscoveryDataCollection', 'SoftwareUpdatesScan', 'SoftwareUpdatesEvaluation',
         'ApplicationEvaluation', 'FileCollection', 'SoftwareMeteringUsage', 'WindowsInstallerSource', 'SendUnsentStateMessages', 'ComplianceEvaluation', 'RefreshUpdateCompliance',
-        'ClientCache', 'BitLockerDetail', 'DeviceInfo', 'Services', 'LocalAdmins', 'EventLog'
+        'ClientCache', 'BitLockerDetail', 'DeviceInfo', 'Services', 'LocalAdmins', 'EventLog',
+        'ClientHealthCheck', 'ClearClientCache', 'SetClientCacheSize', 'RestartCcmExec', 'StopCcmExec', 'RepairClient', 'UninstallClient', 'Restart', 'Shutdown', 'AbortShutdown', 'GpUpdate',
+        'SendNotification', 'Ping', 'Rdp', 'RdpAdmin', 'BrowseC', 'ComputerManagement', 'ClientLogs', 'RemoteShell', 'BitLockerRecoveryKey', 'LapsPassword'
         foreach ($id in $expectApp) { ($script:AllActions | Where-Object Id -eq $id).App | Should -Not -BeNullOrEmpty -Because $id }
     }
     It 'passes the action and the page section to AZR.exe, and keeps collections on PowerShell' {
