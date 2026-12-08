@@ -46,7 +46,8 @@ function Invoke-AZRClientAction {
             try {
                 $null = Assert-AZRComputerName -ComputerName $name
                 if ($PSCmdlet.ShouldProcess($name, $def.DisplayName)) {
-                    Invoke-AZRWithCimSession -ComputerName $name -Credential $Credential -ScriptBlock {
+                    # DCOM first: WinRM answers SMS_Client.TriggerSchedule with 0x8004101E on some clients.
+                    Invoke-AZRWithCimSession -ComputerName $name -Credential $Credential -PreferDcom -ScriptBlock {
                         param($s)
                         $null = Invoke-AZRCim -Session $s -Namespace 'root\ccm' -ClassName 'SMS_Client' `
                             -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $def.ScheduleId }

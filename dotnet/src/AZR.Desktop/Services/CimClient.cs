@@ -56,6 +56,13 @@ public sealed class CimClient : IDisposable
     public static bool IsAccessDenied(Exception ex) =>
         ex is CimException c && (c.NativeErrorCode == NativeErrorCode.AccessDenied || c.Message.Contains("denied", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// True when the device's WMI refused the call in a way the other protocol may not: access denied, or "illegal operation" (0x8004101E),
+    /// which WS-Man returns for static methods such as SMS_Client.TriggerSchedule while DCOM accepts them.
+    /// </summary>
+    public static bool IsProtocolRefusal(Exception ex) =>
+        IsAccessDenied(ex) || (ex is CimException c && c.Message.Contains("0x8004101e", StringComparison.OrdinalIgnoreCase));
+
     public IReadOnlyList<CimInstance> Query(string ns, string className, CancellationToken ct, string? where = null)
     {
         var list = new List<CimInstance>();

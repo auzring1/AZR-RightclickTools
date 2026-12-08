@@ -38,7 +38,7 @@ function Close-AZRCimSession {
 function Test-AZRWmiRefusal {
     <# True when the message means the device refused the caller (not "not found" or "unreachable"). #>
     param([string]$Message)
-    $Message -match 'denied|0x80041003|0x80070005'
+    $Message -match 'denied|0x80041003|0x80070005|0x8004101e'
 }
 
 function Invoke-AZRWithCimSession {

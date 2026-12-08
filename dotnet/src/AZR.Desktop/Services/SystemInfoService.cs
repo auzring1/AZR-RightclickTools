@@ -21,7 +21,7 @@ public abstract class DeviceService(string computer)
     {
         using var client = await CimClient.ConnectAsync(Computer, ct, PreferDcom);
         try { return await Task.Run(() => work(client), ct); }
-        catch (CimException ex) when (CimClient.IsAccessDenied(ex))
+        catch (CimException ex) when (CimClient.IsProtocolRefusal(ex))
         {
             CimClient other;
             try { other = await CimClient.ConnectOtherAsync(Computer, client, ct); }
@@ -29,14 +29,14 @@ public abstract class DeviceService(string computer)
             using (other)
             {
                 try { return await Task.Run(() => work(other), ct); }
-                catch (CimException ex2) when (CimClient.IsAccessDenied(ex2)) { throw Denied(client, other, ex2); }
+                catch (CimException ex2) when (CimClient.IsProtocolRefusal(ex2)) { throw Denied(client, other, ex2); }
             }
         }
     }
 
     private InvalidOperationException Denied(CimClient first, CimClient? second, CimException ex) => new(
-        $"Access was denied on {Computer} over {first.ProtocolName}{(second is null ? string.Empty : $" and {second.ProtocolName}")}: {ex.Message} " +
-        "The account needs local administrator rights and remote WMI access on the device, and this part of WMI can also be restricted by the device's own WMI namespace security.");
+        $"The device refused the call on {Computer} over {first.ProtocolName}{(second is null ? string.Empty : $" and {second.ProtocolName}")}: {ex.Message} " +
+        "The account needs local administrator rights and remote WMI access on the device (DCOM and WinRM both refused), and this part of WMI can also be restricted by the device's own WMI namespace security.");
 
     protected Task With(Action<CimClient> work, CancellationToken ct) => With(c => { work(c); return true; }, ct);
 }

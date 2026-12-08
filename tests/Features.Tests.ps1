@@ -176,6 +176,11 @@ Describe 'Client actions and tools' {
         $r.Success | Should -BeTrue
         Should -Invoke -ModuleName AZR.RightClickTools Invoke-AZRCim -ParameterFilter { $MethodName -eq 'TriggerSchedule' -and $Arguments.sScheduleID -eq '{00000000-0000-0000-0000-000000000111}' }
     }
+    It 'opens DCOM first, because WinRM answers TriggerSchedule with 0x8004101e on some clients' {
+        Mock -ModuleName AZR.RightClickTools Invoke-AZRCim { }
+        $null = Invoke-AZRClientAction -ComputerName PC01 -Action HardwareInventory -Confirm:$false
+        Should -Invoke -ModuleName AZR.RightClickTools Invoke-AZRWithCimSession -ParameterFilter { $PreferDcom }
+    }
     It 'reports failure per computer without throwing' {
         Mock -ModuleName AZR.RightClickTools Invoke-AZRCim { throw 'RPC unavailable' }
         $r = Invoke-AZRClientAction -ComputerName PC01 -Action HardwareInventory -Confirm:$false

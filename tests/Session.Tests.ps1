@@ -22,6 +22,7 @@ Describe 'CIM session protocol fallback' {
         InModuleScope AZR.RightClickTools {
             Test-AZRWmiRefusal -Message 'Access denied ' | Should -BeTrue
             Test-AZRWmiRefusal -Message 'Access is denied.' | Should -BeTrue
+            Test-AZRWmiRefusal -Message 'The WMI provider returned an unknown error: HRESULT 0x8004101e' | Should -BeTrue
             Test-AZRWmiRefusal -Message 'Invalid namespace' | Should -BeFalse
             Test-AZRWmiRefusal -Message 'The RPC server is unavailable' | Should -BeFalse
         }
