@@ -376,3 +376,70 @@ public static class HardwareDashboard
         ];
     }
 }
+
+/// <summary>
+/// Reads values the way ConfigMgr hardware inventory stores them. The classes are not consistent: one site returns a chassis type as a
+/// number array, another as text, and Secure Boot as a boolean, a number or "True".
+/// </summary>
+public static partial class InventoryValues
+{
+    public static int[] Ints(object? value)
+    {
+        switch (value)
+        {
+            case null: return [];
+            case string s: return Digits().Matches(s).Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
+            case Array a: return a.Cast<object?>().SelectMany(Ints).ToArray();
+            case IConvertible c:
+                try { return [Convert.ToInt32(c, CultureInfo.InvariantCulture)]; }
+                catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException) { return []; }
+            default: return [];
+        }
+    }
+
+    public static bool? Bool(object? value) => value switch
+    {
+        null => null,
+        bool b => b,
+        string s when s.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || s.Trim() == "1" => true,
+        string s when s.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) || s.Trim() == "0" => false,
+        string => null,
+        IConvertible c => TryNumber(c),
+        _ => null,
+    };
+
+    private static bool? TryNumber(IConvertible c)
+    {
+        try { return Convert.ToInt64(c, CultureInfo.InvariantCulture) != 0; }
+        catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException) { return null; }
+    }
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Digits();
+}
+
+/// <summary>One hardware inventory class a dashboard depends on, and what was found for it on the site.</summary>
+public sealed record InventoryCheckRow(string Class, string UsedFor, string Devices, string Status, string Sample, string HowToFix);
+
+/// <summary>The inventory classes the BitLocker and hardware dashboards read, so the "Inventory check" page can say which one is empty.</summary>
+public sealed record InventoryCheckSpec(string Class, string UsedFor, string[] Properties, string HowToFix);
+
+public static class InventoryChecks
+{
+    private const string Enable = "Client Settings > Hardware Inventory > Set Classes: tick the class, deploy the setting, and wait for the next hardware inventory cycle.";
+
+    public static IReadOnlyList<InventoryCheckSpec> BitLocker { get; } =
+    [
+        new("SMS_G_System_ENCRYPTABLE_VOLUME", "BitLocker state and method per volume", ["DriveLetter", "ProtectionStatus", "ConversionStatus", "EncryptionMethod"],
+            @"Enable 'Encryptable Volume' (Win32_EncryptableVolume in root\cimv2\Security\MicrosoftVolumeEncryption). " + Enable + " Until then, right-click a collection > AZR Tools > Security Tools > BitLocker Compliance (live)."),
+    ];
+
+    public static IReadOnlyList<InventoryCheckSpec> Hardware { get; } =
+    [
+        new("SMS_G_System_COMPUTER_SYSTEM", "Manufacturer and model", ["Manufacturer", "Model"], "On by default. " + Enable),
+        new("SMS_G_System_PC_BIOS", "BIOS version and date", ["SMBIOSBIOSVersion", "ReleaseDate"], "On by default. " + Enable),
+        new("SMS_G_System_SYSTEM_ENCLOSURE", "Chassis (laptop, desktop, server)", ["ChassisTypes"], "Enable 'System Enclosure' (Win32_SystemEnclosure). " + Enable),
+        new("SMS_G_System_FIRMWARE", "UEFI and Secure Boot", ["UEFI", "SecureBoot"], "Enable 'Firmware' (SMS_Firmware, root\\cimv2\\sms). " + Enable),
+        new("SMS_G_System_TPM", "TPM version", ["SpecVersion"], "Enable 'TPM' (Win32_Tpm, root\\cimv2\\Security\\MicrosoftTpm). " + Enable),
+    ];
+}

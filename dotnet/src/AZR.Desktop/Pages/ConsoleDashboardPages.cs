@@ -22,6 +22,11 @@ public static class ConsoleDashboardPages
     private static string Sub(SiteConnection? site, string text) =>
         site is null ? "Demo data: no ConfigMgr site is contacted" : $"{text}. Site {site.SiteCode} on {site.Server}.";
 
+    /// <summary>The page that says which inventory class a dashboard needs and whether the site has it, so "No inventory" and "Unknown" can be explained.</summary>
+    private static PageDefinition InventoryCheck(SiteConnection? site, SmsProviderService? sms, IReadOnlyList<InventoryCheckSpec> specs, Func<List<InventoryCheckRow>> demo) =>
+        new("Inventory check", Glyphs.Info, site is null ? Demo(demo) : Rows(ct => sms!.InventoryCheckAsync(specs, ct)),
+            EmptyText: "Nothing was checked.");
+
     public static ShellWindow BitLocker(SiteConnection? site)
     {
         var sms = site is null ? null : new SmsProviderService(site);
@@ -33,6 +38,7 @@ public static class ConsoleDashboardPages
         PageDefinition[] pages =
         [
             new("Devices", Glyphs.Lock, load, Charts: r => BitLockerDashboard.Charts(r.Cast<BitLockerRow>().ToList()), EmptyText: "No devices with a ConfigMgr client were found."),
+            InventoryCheck(site, sms, InventoryChecks.BitLocker, DemoData.InventoryCheckBitLocker),
         ];
         return new ShellWindow("BitLocker Compliance", Sub(site, "ConfigMgr BitLocker inventory compared with recovery keys in Active Directory. Keys are never read"), pages, Targets(site));
     }
@@ -108,6 +114,7 @@ public static class ConsoleDashboardPages
         [
             new("Devices", Glyphs.Chip, site is null ? Demo(() => DemoData.Hardware(DateTime.Now)) : Rows(sms!.HardwareAsync),
                 Charts: r => HardwareDashboard.Charts(r.Cast<HardwareRow>().ToList()), EmptyText: "No hardware inventory was found."),
+            InventoryCheck(site, sms, InventoryChecks.Hardware, DemoData.InventoryCheckHardware),
         ];
         return new ShellWindow("Hardware and Firmware Audit", Sub(site, "Manufacturer, model, chassis, BIOS, boot mode, Secure Boot and TPM from hardware inventory"), pages, Targets(site));
     }

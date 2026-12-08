@@ -17,6 +17,8 @@ param(
     # Full path of AZR.exe (the C# desktop app) on the admin workstation. When set, actions with an App page in the
     # manifest open in the app; otherwise they use the PowerShell window.
     [string]$AppPath,
+    # Extra node folders that get the same menu as the Collection node (found by the installer, see Select-AZRCollectionNodeFolder).
+    [string[]]$ExtraCollectionGuids = @(),
     [Parameter(Mandatory)][string]$OutputPath,
     [string]$ManifestPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Actions.psd1' }),
     [string]$NodesPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Nodes.psd1' })
@@ -56,7 +58,7 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows', 'action') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows', 'action', 'bitlocker', 'updates', 'adcleanup', 'content', 'hardware') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
             # An App action on a node without an AppArgs template (for example a collection) keeps the PowerShell handler there;
             # an AppOnly action has no PowerShell handler, so every one of its targets needs the template.
             if ($a.App -and $a.AppOnly) {
@@ -151,7 +153,8 @@ foreach ($target in $nodes.Keys) {
     $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath -App $AppPath
     [void][xml]$xml   # throws if not well-formed
     # One folder per console view of the node: the main GUID plus any AlsoGuids.
-    foreach ($guid in @(@($node.Guid) + @($node.AlsoGuids) | Where-Object { $_ })) {
+    $extra = if ($target -eq 'Collection') { @($ExtraCollectionGuids | Where-Object { $_ -match '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' }) } else { @() }
+    foreach ($guid in @(@($node.Guid) + @($node.AlsoGuids) + $extra | Where-Object { $_ } | Select-Object -Unique)) {
         $dir = Join-Path $OutputPath $guid
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         [System.IO.File]::WriteAllText((Join-Path $dir 'AZR-RightClickTools.xml'), $xml, (New-Object System.Text.UTF8Encoding($false)))

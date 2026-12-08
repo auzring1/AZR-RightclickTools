@@ -28,6 +28,7 @@ function Get-AZRConsoleNodeInfo {
         $names = New-Object System.Collections.Generic.SortedSet[string]
         $files = @(Get-ChildItem -LiteralPath $dir.FullName -Filter '*.xml' -File -ErrorAction SilentlyContinue)
         foreach ($f in $files) {
+            if ($f.Name -eq 'AZR-RightClickTools.xml') { continue }   # our own menu says nothing about what the node is
             $text = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue
             if (-not $text) { continue }
             foreach ($m in [regex]::Matches($text, '##SUB:([^#]+)##')) { [void]$placeholders.Add($m.Groups[1].Value) }
@@ -39,6 +40,26 @@ function Get-AZRConsoleNodeInfo {
             Placeholders = @($placeholders)
             MenuNames    = @($names | Select-Object -First 12)
         }
+    }
+}
+
+function Select-AZRCollectionNodeFolder {
+    <#
+    .SYNOPSIS
+        Picks the node folders that look like device collection nodes: other extensions use ##SUB:CollectionID## there, and none of the
+        placeholders that mark a user, application, deployment, DP or device node. Folders already used for another AZR node are skipped.
+    .DESCRIPTION
+        Nodes.psd1 holds the collection GUID from published examples. A console can keep more than one folder for collections (the root
+        list, a folder of collections, a search result), so the installer adds the menu to every folder this finds.
+    #>
+    [CmdletBinding()]
+    param([object[]]$Node, [string[]]$ExcludeGuid = @())
+    $otherKinds = 'UniqueUserName', 'LocalizedDisplayName', 'ServerName', 'AssignmentID', 'DeploymentID', 'CI_ID', 'PackageID', 'ResourceID'
+    foreach ($n in @($Node)) {
+        if (-not $n -or $ExcludeGuid -contains $n.Guid) { continue }
+        if (@($n.Placeholders) -notcontains 'CollectionID') { continue }
+        if (@($n.Placeholders | Where-Object { $_ -in $otherKinds }).Count) { continue }
+        $n.Guid
     }
 }
 

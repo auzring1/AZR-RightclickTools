@@ -81,7 +81,6 @@ function Get-AZRActionTable {
     $t['StatusMessages'] = @{ Device = { param($c) Get-AZRStatusMessage -SiteServer $c.SiteServer -SiteCode $c.SiteCode -ComputerName $c.ComputerName | Show-AZRResult -Title "Status messages: $($c.ComputerName)" } }
     $t['CollectionSummary'] = @{ Collection = { param($c) Get-AZRCollectionSummary -SiteServer $c.SiteServer -SiteCode $c.SiteCode -CollectionId $c.CollectionId | ConvertTo-AZRPropertyRow | Show-AZRResult -Title "Collection summary: $($c.CollectionId)" } }
     $t['ExportMembers'] = @{ Collection = { param($c) $p = $c.Members | Export-AZRResult -Format Csv -Name "members-$($c.CollectionId)"; Show-AZRMessage -Message "Exported $(@($c.Members).Count) member(s) to:`n$p" } }
-    $t['DeleteFromConfigMgr'] = @{ Device = { param($c) Remove-AZRDeviceFromConfigMgr -SiteServer $c.SiteServer -SiteCode $c.SiteCode -ComputerName $c.ComputerName -Confirm:$false | Show-AZRResult -Title "Delete from ConfigMgr: $($c.ComputerName)" } }
 
     # Remote tools
     $t['Ping'] = @{

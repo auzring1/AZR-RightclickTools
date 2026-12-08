@@ -111,3 +111,11 @@ Run these with the AZR-Tools zip installed. The installer must end with `0 still
 - [ ] Collection: Collection Health Summary numbers match the console (Summary and Members tabs); Export Members to CSV asks where to save and the file opens in Excel
 - [ ] Every run that changes something is in `%LOCALAPPDATA%\AZR-RightClickTools\Logs\audit-YYYYMM.jsonl` with all target names and the outcome (Success, Partial or Failure)
 - [ ] Unconfirmed names this relies on: `SMS_FullCollectionMembership` (`CollectionID`, `Name`, `ResourceID`, `IsClient`, `IsActive`), `SMS_Collection` (`CollectionType`, `MemberCount`, `LimitToCollectionID`, `LastMemberChangeTime`), `SMS_CollectionRuleDirect` with `AddMembershipRule`/`DeleteMembershipRule`, `SMS_StatMsgWithInsStrings`, `SMS_R_System.MACAddresses`, and the AD attributes `msLAPS-PasswordExpirationTime` and `ms-Mcs-AdmPwdExpirationTime` (written as text)
+
+## 12. Round 2 fixes (from the section 11 lab run)
+- [ ] The installer prints `Collection menu goes to: <guid> and ...`. Restart the console: right-clicking a device collection (in the list, and inside a folder of collections) shows **AZR Tools**. If it still does not, run `tools\Get-AZRConsoleNodes.ps1 | Where-Object Placeholders -contains CollectionID` and send the output
+- [ ] **AZR Tools > Dashboards** on a device or collection opens each of the six dashboards
+- [ ] BitLocker Compliance > **Inventory check** page: `SMS_G_System_ENCRYPTABLE_VOLUME` shows how many devices reported it. If it says none have, enable *Encryptable Volume* (`Win32_EncryptableVolume`, `root\cimv2\Security\MicrosoftVolumeEncryption`) in Client Settings > Hardware Inventory, wait for inventory, and use BitLocker Compliance (live) on a collection meanwhile
+- [ ] Hardware audit > **Inventory check** page: shows the raw chassis and Secure Boot values and their types; Chassis and Secure Boot should now be filled in if the classes have data
+- [ ] User Information opens from a user row (`DOMAIN\sam (Last, First)` is accepted); the user menu has Information, Group Memberships, Primary Devices, User Collections, Unlock, Enable, Disable and Require Password Change
+- [ ] Application menu: Deployments and Content Distribution. Distribution point menu: Content, Failed Content, Redistribute Failed Content (asks first)

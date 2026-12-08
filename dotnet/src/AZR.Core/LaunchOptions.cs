@@ -50,10 +50,13 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
         if (page == AzrPage.Action)
         {
             var quick = action is null ? throw new ArgumentException("--action is required for --page action.") : QuickActions.Find(action)!;
-            if (computer is null && collection is null) throw new ArgumentException("--computer or --collection is required for --page action.");
-            if (computer is not null && collection is not null) throw new ArgumentException("Use --computer or --collection, not both.");
-            if (collection is not null && !quick.RunsOnCollections) throw new ArgumentException($"{quick.Title} runs on one device, not on a collection.");
-            if (computer is not null && !quick.RunsOnDevices) throw new ArgumentException($"{quick.Title} runs on a collection, not on one device.");
+            var given = new[] { computer, collection, user, dp }.Count(v => v is not null);
+            if (given == 0) throw new ArgumentException("--computer, --collection, --user or --dp is required for --page action.");
+            if (given > 1) throw new ArgumentException("Give one of --computer, --collection, --user or --dp, not several.");
+            if (collection is not null && !quick.RunsOnCollections) throw new ArgumentException($"{quick.Title} does not run on a collection.");
+            if (computer is not null && !quick.RunsOnDevices) throw new ArgumentException($"{quick.Title} does not run on a single device.");
+            if (user is not null && !quick.RunsOnUsers) throw new ArgumentException($"{quick.Title} does not run on a user.");
+            if (dp is not null && !quick.RunsOnDistributionPoints) throw new ArgumentException($"{quick.Title} does not run on a distribution point.");
         }
         if (page == AzrPage.User && user is null) throw new ArgumentException(Missing("--user", "user"));
         if (page == AzrPage.Application && app is null) throw new ArgumentException(Missing("--app", "application"));

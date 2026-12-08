@@ -19,8 +19,6 @@ public enum QuickKind
     Ping,
     /// <summary>Sends a Wake-on-LAN magic packet for the MAC addresses ConfigMgr has stored (SMS Provider).</summary>
     Wake,
-    /// <summary>Deletes the device record from ConfigMgr (SMS Provider).</summary>
-    DeleteDevice,
     /// <summary>Lists the collections a device is a member of (opens a grid).</summary>
     Collections,
     /// <summary>Lists the device's recent status messages (opens a grid).</summary>
@@ -39,10 +37,14 @@ public enum QuickKind
     CollectionSummary,
     /// <summary>Writes the members of a collection to a CSV file (collections only).</summary>
     ExportMembers,
+    /// <summary>Unlocks, enables, disables or expires the password of a user in Active Directory.</summary>
+    UserAccount,
+    /// <summary>Asks ConfigMgr to redistribute every failed package to one distribution point.</summary>
+    DpRedistribute,
 }
 
 /// <summary>Where a quick action can run: on one device, on every member of a collection, or both.</summary>
-public enum QuickScope { Device, Collection, Both }
+public enum QuickScope { Device, Collection, Both, User, DistributionPoint }
 
 /// <summary>What the person is asked to type before the action runs.</summary>
 /// <summary>CollectionToAdd and CollectionToRemove ask which device collection to use.</summary>
@@ -56,10 +58,16 @@ public enum QuickInput { None, Message, CacheSizeMb, CollectionToAdd, Collection
 public sealed record QuickAction(string Id, string Title, IReadOnlyList<string> Cycles, QuickKind Kind = QuickKind.Cycles, Risk Risk = Risk.Change, bool Confirm = false, QuickInput Input = QuickInput.None, QuickScope Scope = QuickScope.Both, bool NeedsSite = false)
 {
     /// <summary>True when it can run against every member of a collection.</summary>
-    public bool RunsOnCollections => Scope != QuickScope.Device;
+    public bool RunsOnCollections => Scope is QuickScope.Collection or QuickScope.Both;
 
     /// <summary>True when it can run against one device.</summary>
-    public bool RunsOnDevices => Scope != QuickScope.Collection;
+    public bool RunsOnDevices => Scope is QuickScope.Device or QuickScope.Both;
+
+    /// <summary>True when it acts on one user account.</summary>
+    public bool RunsOnUsers => Scope == QuickScope.User;
+
+    /// <summary>True when it acts on one distribution point.</summary>
+    public bool RunsOnDistributionPoints => Scope == QuickScope.DistributionPoint;
 
     /// <summary>Schedule ids (SMS_Client.TriggerSchedule) in the order they run.</summary>
     public IEnumerable<string> ScheduleIds => Cycles.Select(c => ClientSchedules.All.First(a => a.Action == c).ScheduleId);
@@ -111,7 +119,6 @@ public static class QuickActions
 
         // These need the ConfigMgr site (the SMS Provider) or Active Directory.
         Other("WakeOnLan", "Wake-on-LAN", QuickKind.Wake, Risk.Change, confirm: true, site: true),
-        Other("DeleteFromConfigMgr", "Delete Device from ConfigMgr", QuickKind.DeleteDevice, Risk.Destructive, confirm: true, scope: QuickScope.Device, site: true),
         Other("ShowCollections", "Show Collections of Device", QuickKind.Collections, Risk.Read, scope: QuickScope.Device, site: true),
         Other("StatusMessages", "Status Messages (last 24 h)", QuickKind.StatusMessages, Risk.Read, scope: QuickScope.Device, site: true),
         Other("AddToCollection", "Add to Collection", QuickKind.Membership, Risk.Change, input: QuickInput.CollectionToAdd, scope: QuickScope.Device, site: true),
@@ -122,6 +129,13 @@ public static class QuickActions
         Other("BitLockerCompliance", "BitLocker Compliance (live)", QuickKind.BitLockerCompliance, Risk.Read, scope: QuickScope.Collection),
         Other("CollectionSummary", "Collection Health Summary", QuickKind.CollectionSummary, Risk.Read, scope: QuickScope.Collection),
         Other("ExportMembers", "Export Members to CSV", QuickKind.ExportMembers, Risk.Read, scope: QuickScope.Collection),
+
+        // One user (Active Directory) and one distribution point (ConfigMgr).
+        Other("UnlockUser", "Unlock Account", QuickKind.UserAccount, Risk.Change, confirm: true, scope: QuickScope.User),
+        Other("EnableUser", "Enable Account", QuickKind.UserAccount, Risk.Change, confirm: true, scope: QuickScope.User),
+        Other("DisableUser", "Disable Account", QuickKind.UserAccount, Risk.Destructive, confirm: true, scope: QuickScope.User),
+        Other("ExpireUserPassword", "Require Password Change at Next Logon", QuickKind.UserAccount, Risk.Change, confirm: true, scope: QuickScope.User),
+        Other("RedistributeFailed", "Redistribute Failed Content", QuickKind.DpRedistribute, Risk.Change, confirm: true, scope: QuickScope.DistributionPoint, site: true),
     ];
 
     public static QuickAction? Find(string id) => All.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase));

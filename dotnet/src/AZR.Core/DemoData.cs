@@ -381,4 +381,16 @@ public static class DemoData
         }
         return rows;
     }
+
+    public static List<InventoryCheckRow> InventoryCheckBitLocker() =>
+    [
+        new("SMS_G_System_ENCRYPTABLE_VOLUME", "BitLocker state and method per volume", "0", "Defined, but no device has reported it", string.Empty, InventoryChecks.BitLocker[0].HowToFix),
+    ];
+
+    public static List<InventoryCheckRow> InventoryCheckHardware() =>
+    [
+        new("SMS_G_System_COMPUTER_SYSTEM", "Manufacturer and model", "459", "Collected", "Manufacturer = LENOVO (String); Model = 83DL (String)", string.Empty),
+        new("SMS_G_System_SYSTEM_ENCLOSURE", "Chassis (laptop, desktop, server)", "459", "Collected", "ChassisTypes = [10] (String[])", string.Empty),
+        new("SMS_G_System_FIRMWARE", "UEFI and Secure Boot", "0", "Defined, but no device has reported it", string.Empty, InventoryChecks.Hardware[3].HowToFix),
+    ];
 }

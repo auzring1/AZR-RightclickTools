@@ -118,6 +118,17 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
         c.SetProperty(Ns, dp, "RefreshNow", true);
     }, ct);
 
+    /// <summary>Where one application's content is on the distribution points (the application's package in the distribution summary).</summary>
+    public Task<List<ContentRow>> ApplicationContentAsync(string app, CancellationToken ct) => With(c =>
+    {
+        var name = ObjectNames.Application(app);
+        var packageId = c.Query(Ns, "SMS_Application", ct, $"LocalizedDisplayName = {DeviceText.WqlLiteral(name)} AND IsLatest = TRUE").FirstOrDefault()?.Str("PackageID")
+            ?? throw new InvalidOperationException($"The application {name} was not found, or it has no content.");
+        return Summaries(c, ct).Where(s => string.Equals(s.PackageId, packageId, StringComparison.OrdinalIgnoreCase))
+            .Select(s => new ContentRow(ContentDashboard.ServerName(s.Nal), s.PackageId, name, ContentDashboard.StateText(s.State), s.Detail ?? string.Empty, s.Updated, s.Nal, s.State))
+            .OrderBy(r => ContentDashboard.IsFailed(r.StateCode) ? 0 : 1).ThenBy(r => r.DistributionPoint, StringComparer.OrdinalIgnoreCase).ToList();
+    }, ct);
+
     // ---- hardware and firmware ----
 
     public Task<List<HardwareRow>> HardwareAsync(CancellationToken ct) => With(c =>
@@ -289,6 +300,34 @@ public sealed class SmsProviderService(SiteConnection site) : DeviceService(site
     /// <summary>The MAC addresses ConfigMgr stored for the device (may be empty or hold placeholders; see WakeOnLan.Usable).</summary>
     public Task<IReadOnlyList<string>> MacAddressesAsync(string computer, CancellationToken ct) => With<IReadOnlyList<string>>(c => Device(c, computer, Ns, ct).Strs("MACAddresses"), ct);
 
-    /// <summary>Deletes the device record from ConfigMgr (not from AD). Refused when the name matches more than one record.</summary>
-    public Task DeleteDeviceByNameAsync(string computer, CancellationToken ct) => With(c => c.Delete(Ns, Device(c, computer, Ns, ct)), ct);
+    // ---- what the dashboards could not find ----
+
+    /// <summary>For each inventory class: how many devices reported it, a sample value with its type, or the error the site gave.</summary>
+    public Task<List<InventoryCheckRow>> InventoryCheckAsync(IReadOnlyList<InventoryCheckSpec> specs, CancellationToken ct) => With(c =>
+    {
+        var rows = new List<InventoryCheckRow>();
+        foreach (var spec in specs)
+        {
+            try
+            {
+                var found = c.Query(Ns, spec.Class, ct);
+                var devices = found.Select(i => i.Long("ResourceID")).Where(id => id is not null).Distinct().Count();
+                var sample = found.Count == 0 ? string.Empty : string.Join("; ", spec.Properties.Select(p => $"{p} = {Describe(found[0].Get(p))}"));
+                rows.Add(new(spec.Class, spec.UsedFor, devices.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    devices > 0 ? "Collected" : "Defined, but no device has reported it", sample, devices > 0 ? string.Empty : spec.HowToFix));
+            }
+            catch (CimException ex)
+            {
+                rows.Add(new(spec.Class, spec.UsedFor, "0", "Not available on this site: " + ex.Message.Trim(), string.Empty, spec.HowToFix));
+            }
+        }
+        return rows;
+    }, ct);
+
+    private static string Describe(object? value) => value switch
+    {
+        null => "(empty)",
+        Array a => $"[{string.Join(", ", a.Cast<object?>())}] ({value.GetType().Name})",
+        _ => $"{value} ({value.GetType().Name})",
+    };
 }

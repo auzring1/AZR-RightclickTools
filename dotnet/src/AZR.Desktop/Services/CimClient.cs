@@ -234,7 +234,8 @@ internal static class CimExtensions
 
     public static ulong? ULong(this CimInstance i, string name) => i.Get(name) is { } v ? Convert.ToUInt64(v, System.Globalization.CultureInfo.InvariantCulture) : null;
 
-    public static bool? NBool(this CimInstance i, string name) => i.Get(name) as bool?;
+    /// <summary>True or false from a boolean, a number or text such as "True" or "1"; null when there is no value.</summary>
+    public static bool? NBool(this CimInstance i, string name) => Azr.Core.InventoryValues.Bool(i.Get(name));
 
     public static string[] Strs(this CimInstance i, string name) => i.Get(name) switch
     {
@@ -243,8 +244,8 @@ internal static class CimExtensions
         _ => [],
     };
 
-    public static int[] Ints(this CimInstance i, string name) => i.Get(name) is Array a
-        ? a.Cast<object>().Select(o => Convert.ToInt32(o, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : [];
+    /// <summary>Whole numbers from an array, a single number or text such as "10" or "3, 10" (inventory classes differ on which they use).</summary>
+    public static int[] Ints(this CimInstance i, string name) => Azr.Core.InventoryValues.Ints(i.Get(name));
 
     public static DateTime? Date(this CimInstance i, string name)
     {

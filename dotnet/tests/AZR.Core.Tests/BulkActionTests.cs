@@ -133,3 +133,58 @@ public class LapsStatusTests
         Assert.Contains("No LAPS password", LapsStatusInfo.From(null, null).Describe(Now));
     }
 }
+
+public class ConsoleNameAndInventoryTests
+{
+    [Theory]
+    [InlineData(@"ADWHMC\ringa (Ring, Austin)", @"ADWHMC\ringa")]
+    [InlineData(@"ADWHMC\ringa", @"ADWHMC\ringa")]
+    [InlineData("jdoe@contoso.com", "jdoe@contoso.com")]
+    [InlineData(@"  CONTOSO\jdoe (Doe, Jane)  ", @"CONTOSO\jdoe")]
+    public void The_display_name_the_console_adds_is_not_part_of_the_account(string input, string expected) => Assert.Equal(expected, ObjectNames.User(input));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("(Ring, Austin)")]
+    [InlineData("bad name")]
+    public void Still_refuses_what_is_not_an_account(string input) => Assert.Throws<ArgumentException>(() => ObjectNames.User(input));
+
+    [Fact]
+    public void Chassis_types_come_from_arrays_numbers_or_text()
+    {
+        Assert.Equal([10], InventoryValues.Ints(new ushort[] { 10 }));
+        Assert.Equal([10], InventoryValues.Ints((ushort)10));
+        Assert.Equal([10], InventoryValues.Ints("10"));
+        Assert.Equal([3, 10], InventoryValues.Ints("3, 10"));
+        Assert.Equal([3, 10], InventoryValues.Ints(new[] { "3", "10" }));
+        Assert.Empty(InventoryValues.Ints(null));
+        Assert.Empty(InventoryValues.Ints("n/a"));
+    }
+
+    [Fact]
+    public void Secure_boot_comes_from_booleans_numbers_or_text()
+    {
+        Assert.True(InventoryValues.Bool(true));
+        Assert.True(InventoryValues.Bool(1));
+        Assert.True(InventoryValues.Bool("True"));
+        Assert.True(InventoryValues.Bool("1"));
+        Assert.False(InventoryValues.Bool(false));
+        Assert.False(InventoryValues.Bool((uint)0));
+        Assert.False(InventoryValues.Bool("false"));
+        Assert.Null(InventoryValues.Bool(null));
+        Assert.Null(InventoryValues.Bool("unknown"));
+    }
+
+    [Fact]
+    public void The_inventory_check_lists_the_classes_the_dashboards_read()
+    {
+        Assert.Contains(InventoryChecks.BitLocker, c => c.Class == "SMS_G_System_ENCRYPTABLE_VOLUME");
+        foreach (var c in InventoryChecks.BitLocker.Concat(InventoryChecks.Hardware))
+        {
+            Assert.StartsWith("SMS_G_System_", c.Class);
+            Assert.NotEmpty(c.Properties);
+            Assert.NotEmpty(c.HowToFix);
+        }
+        Assert.Contains(InventoryChecks.Hardware, c => c.Class == "SMS_G_System_FIRMWARE" && c.Properties.Contains("SecureBoot"));
+    }
+}

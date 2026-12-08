@@ -95,10 +95,10 @@ Describe 'Action manifest (schema v2)' {
         'ClientCache', 'BitLockerDetail', 'DeviceInfo', 'Services', 'LocalAdmins', 'EventLog',
         'ClientHealthCheck', 'ClearClientCache', 'SetClientCacheSize', 'RestartCcmExec', 'StopCcmExec', 'RepairClient', 'UninstallClient', 'Restart', 'Shutdown', 'AbortShutdown', 'GpUpdate',
         'SendNotification', 'Ping', 'Rdp', 'RdpAdmin', 'BrowseC', 'ComputerManagement', 'ClientLogs', 'RemoteShell', 'BitLockerRecoveryKey', 'LapsPassword',
-        'WakeOnLan', 'DeleteFromConfigMgr', 'ShowCollections', 'StatusMessages', 'AddToCollection', 'RemoveFromCollection', 'LapsStatus', 'LapsRotate', 'CollectionSummary', 'ExportMembers', 'BitLockerCompliance'
+        'WakeOnLan', 'ShowCollections', 'StatusMessages', 'AddToCollection', 'RemoveFromCollection', 'LapsStatus', 'LapsRotate', 'CollectionSummary', 'ExportMembers', 'BitLockerCompliance'
         foreach ($id in $expectApp) { ($script:AllActions | Where-Object Id -eq $id).App | Should -Not -BeNullOrEmpty -Because $id }
         foreach ($a in $script:AllActions) {
-            if ($a.Targets -contains 'Collection') { ($a.App -eq 'action' -or $a.BulkAction) | Should -BeTrue -Because "$($a.Id) is on the collection menu, which only opens quick actions" }
+            if ($a.Targets -contains 'Collection') { ($a.App -eq 'action' -or $a.BulkAction -or $a.AppOnly) | Should -BeTrue -Because "$($a.Id) is on the collection menu, which only opens quick actions and dashboards" }
         }
     }
     It 'passes the action and the page section to AZR.exe, on devices and on collections' {
@@ -112,6 +112,28 @@ Describe 'Action manifest (schema v2)' {
         $col | Should -Match '--page action --collection[^<]*--action HardwareInventory'
         $col | Should -Match '--page action --collection[^<]*--action LocalAdmins'
         $col | Should -Not -Match 'Invoke-AZRLauncher'
+    }
+    It 'opens the dashboards from device and collection menus, and the user, app and DP menus have more than one item' {
+        $out = Join-Path $TestDrive 'menus'
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
+        foreach ($guid in 'ed9dee86-eadd-4ac8-82a1-7234a4646e62', '3fd01cd1-9e01-461e-92cd-94866b8d1f39') {
+            $xml = Get-Content -Raw (Join-Path $out "$guid\AZR-RightClickTools.xml")
+            $xml | Should -Match '--page bitlocker '
+            $xml | Should -Match '--page hardware '
+        }
+        $count = { param($guid) ([xml](Get-Content -Raw (Join-Path $out "$guid\AZR-RightClickTools.xml"))).SelectNodes('//Executable').Count }
+        (& $count 'a2560e1f-dd80-4280-8e8e-cbd9c6794ba7') | Should -BeGreaterThan 4
+        (& $count '968164ab-af86-459c-b89e-d3a49c05d367') | Should -BeGreaterThan 1
+        (& $count 'aaf6fdee-9cf8-419c-8a5d-b4c4ab66dd55') | Should -BeGreaterThan 2
+        (Get-Content -Raw (Join-Path $out 'a2560e1f-dd80-4280-8e8e-cbd9c6794ba7\AZR-RightClickTools.xml')) | Should -Match '--page action --user[^<]*--action UnlockUser'
+    }
+    It 'writes the collection menu to extra node folders the installer found' {
+        $out = Join-Path $TestDrive 'extra'
+        $extra = '99999999-8888-7777-6666-555555555555'
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -ExtraCollectionGuids $extra, 'not-a-guid' -OutputPath $out
+        Test-Path (Join-Path $out "$extra\AZR-RightClickTools.xml") | Should -BeTrue
+        Test-Path (Join-Path $out 'not-a-guid') | Should -BeFalse
+        (Get-Content -Raw (Join-Path $out "$extra\AZR-RightClickTools.xml")) | Should -Match '--collection'
     }
     It 'sends no menu entry to PowerShell when AZR.exe is installed' {
         $out = Join-Path $TestDrive 'noposh'
@@ -205,5 +227,25 @@ Describe 'Get-AZRConsoleNodes tool' {
         $r[0].Guid | Should -Be $guid
         $r[0].Placeholders | Should -Be @('Name', 'ResourceID')
         $r[0].MenuNames | Should -Contain 'Delete'
+    }
+    It 'finds collection node folders and skips every other kind of node' {
+        . (Join-Path $script:Root 'tools\Get-AZRConsoleNodes.ps1')
+        $nodes = @(
+            [pscustomobject]@{ Guid = 'a'; Placeholders = @('CollectionID', 'Name', '__Server') }
+            [pscustomobject]@{ Guid = 'b'; Placeholders = @('CollectionID', 'AssignmentID') }
+            [pscustomobject]@{ Guid = 'c'; Placeholders = @('Name', 'ResourceID') }
+            [pscustomobject]@{ Guid = 'd'; Placeholders = @('CollectionID') }
+            [pscustomobject]@{ Guid = 'e'; Placeholders = @('CollectionID', 'UniqueUserName') }
+            [pscustomobject]@{ Guid = 'f'; Placeholders = @() }
+        )
+        @(Select-AZRCollectionNodeFolder -Node $nodes -ExcludeGuid 'd') | Should -Be @('a')
+        @(Select-AZRCollectionNodeFolder -Node $nodes) | Should -Be @('a', 'd')
+    }
+    It 'ignores our own menu file when it reads a folder' {
+        . (Join-Path $script:Root 'tools\Get-AZRConsoleNodes.ps1')
+        $dir = Join-Path $TestDrive 'Actions2\11111111-2222-3333-4444-555555555555'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $dir 'AZR-RightClickTools.xml') -Value '<A DisplayName="AZR"><P>##SUB:CollectionID##</P></A>'
+        @(Get-AZRConsoleNodeInfo -ActionsPath (Join-Path $TestDrive 'Actions2'))[0].Placeholders.Count | Should -Be 0
     }
 }
