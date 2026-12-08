@@ -99,3 +99,15 @@ Use two or three disposable test devices. Workflows are JSON files in `%LOCALAPP
 
 ## Known assumptions to confirm
 Node GUIDs and `ResourceID`/`CollectionID` placeholders; `SMS_Client.RepairClient` method name; client cache classes under `root\ccm\SoftMgmtAgent`; status message severity bits; Graph endpoints `informationProtection/bitlocker/recoveryKeys` and `directory/deviceLocalCredentials`; tab loaders run on the UI thread, so large tabs freeze the window until loaded.
+
+## 11. Everything in AZR.exe, including collections (no PowerShell window)
+Run these with the AZR-Tools zip installed. The installer must end with `0 still use PowerShell`. No PowerShell window should flash for any item below.
+- [ ] Device: Restart (60 s), Cancel Pending Restart/Shutdown, Shut Down, Group Policy Update, Send Message to User, Run Client Health Check, Clear Client Cache, Set Client Cache Size, Repair and Uninstall Client each ask first (destructive ones ask you to type the device name) and say what happened
+- [ ] Device: Ping / WinRM Test shows the ping reply and whether ports 5985 and 135 are open; RDP, RDP (Admin), Browse C$, Computer Management, Open Client Logs and Remote PowerShell open the right tool for that device
+- [ ] Device: Show Collections of Device and Status Messages (last 24 h) open a grid; Add to Collection and Remove from Collection offer a list of device collections (direct rule only, a user collection is never offered); Wake-on-LAN says how many MAC addresses it sent (the packet must reach the device's subnet); Delete Device from ConfigMgr asks you to type the name and refuses a name with duplicate records
+- [ ] Device: LAPS Status shows Windows or legacy LAPS and the expiry (never a password); Force LAPS Password Rotation sets the expiry to now and the client rotates at its next policy run
+- [ ] Collection of 2-3 test devices: right-click shows the same Client Actions; running Hardware Inventory asks once, opens a result window that fills in when the run finishes, with one Done/Failed row per device, and an unreachable or powered-off VM shows Failed with the reason
+- [ ] Collection: Restart asks you to type the device count; Ping, Local Administrators, LAPS Status and BitLocker Compliance (live) show a one-line answer per device
+- [ ] Collection: Collection Health Summary numbers match the console (Summary and Members tabs); Export Members to CSV asks where to save and the file opens in Excel
+- [ ] Every run that changes something is in `%LOCALAPPDATA%\AZR-RightClickTools\Logs\audit-YYYYMM.jsonl` with all target names and the outcome (Success, Partial or Failure)
+- [ ] Unconfirmed names this relies on: `SMS_FullCollectionMembership` (`CollectionID`, `Name`, `ResourceID`, `IsClient`, `IsActive`), `SMS_Collection` (`CollectionType`, `MemberCount`, `LimitToCollectionID`, `LastMemberChangeTime`), `SMS_CollectionRuleDirect` with `AddMembershipRule`/`DeleteMembershipRule`, `SMS_StatMsgWithInsStrings`, `SMS_R_System.MACAddresses`, and the AD attributes `msLAPS-PasswordExpirationTime` and `ms-Mcs-AdmPwdExpirationTime` (written as text)

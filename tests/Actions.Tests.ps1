@@ -89,15 +89,19 @@ Describe 'Action manifest (schema v2)' {
             if ($a.AppOnly) { foreach ($t in $a.Targets) { if ($t -ne 'Device') { $script:Nodes[$t].AppArgs | Should -Not -BeNullOrEmpty -Because "$($a.Id) -> $t" } } }
         }
     }
-    It 'opens every right-click action that AZR.exe can show in AZR.exe, and the rest in PowerShell' {
+    It 'opens every right-click action in AZR.exe (an App page, or a BulkAction on collections)' {
         $expectApp = 'MachinePolicyRetrieval', 'UserPolicyRetrieval', 'HardwareInventory', 'SoftwareInventory', 'DiscoveryDataCollection', 'SoftwareUpdatesScan', 'SoftwareUpdatesEvaluation',
         'ApplicationEvaluation', 'FileCollection', 'SoftwareMeteringUsage', 'WindowsInstallerSource', 'SendUnsentStateMessages', 'ComplianceEvaluation', 'RefreshUpdateCompliance',
         'ClientCache', 'BitLockerDetail', 'DeviceInfo', 'Services', 'LocalAdmins', 'EventLog',
         'ClientHealthCheck', 'ClearClientCache', 'SetClientCacheSize', 'RestartCcmExec', 'StopCcmExec', 'RepairClient', 'UninstallClient', 'Restart', 'Shutdown', 'AbortShutdown', 'GpUpdate',
-        'SendNotification', 'Ping', 'Rdp', 'RdpAdmin', 'BrowseC', 'ComputerManagement', 'ClientLogs', 'RemoteShell', 'BitLockerRecoveryKey', 'LapsPassword'
+        'SendNotification', 'Ping', 'Rdp', 'RdpAdmin', 'BrowseC', 'ComputerManagement', 'ClientLogs', 'RemoteShell', 'BitLockerRecoveryKey', 'LapsPassword',
+        'WakeOnLan', 'DeleteFromConfigMgr', 'ShowCollections', 'StatusMessages', 'AddToCollection', 'RemoveFromCollection', 'LapsStatus', 'LapsRotate', 'CollectionSummary', 'ExportMembers', 'BitLockerCompliance'
         foreach ($id in $expectApp) { ($script:AllActions | Where-Object Id -eq $id).App | Should -Not -BeNullOrEmpty -Because $id }
+        foreach ($a in $script:AllActions) {
+            if ($a.Targets -contains 'Collection') { ($a.App -eq 'action' -or $a.BulkAction) | Should -BeTrue -Because "$($a.Id) is on the collection menu, which only opens quick actions" }
+        }
     }
-    It 'passes the action and the page section to AZR.exe, and keeps collections on PowerShell' {
+    It 'passes the action and the page section to AZR.exe, on devices and on collections' {
         $out = Join-Path $TestDrive 'appaction'
         & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
         $dev = Get-Content -Raw (Join-Path $out 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml')
@@ -105,8 +109,16 @@ Describe 'Action manifest (schema v2)' {
         $dev | Should -Match '--page client --computer[^<]*--section &quot;Cache&quot;|--page client --computer[^<]*--section "Cache"'
         $dev | Should -Match '--page security --computer[^<]*--section[^<]*BitLocker'
         $col = Get-Content -Raw (Join-Path $out '3fd01cd1-9e01-461e-92cd-94866b8d1f39\AZR-RightClickTools.xml')
-        $col | Should -Not -Match '--page action'
-        $col | Should -Match '-Action HardwareInventory'
+        $col | Should -Match '--page action --collection[^<]*--action HardwareInventory'
+        $col | Should -Match '--page action --collection[^<]*--action LocalAdmins'
+        $col | Should -Not -Match 'Invoke-AZRLauncher'
+    }
+    It 'sends no menu entry to PowerShell when AZR.exe is installed' {
+        $out = Join-Path $TestDrive 'noposh'
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
+        foreach ($f in Get-ChildItem -Path $out -Recurse -Filter '*.xml') {
+            foreach ($path in ([xml](Get-Content -LiteralPath $f.FullName -Raw)).SelectNodes('//Executable/FilePath')) { $path.InnerText | Should -BeLike '*AZR.exe' -Because $f.FullName }
+        }
     }
     It 'uses only placeholders its node supports in AppArgs' {
         foreach ($n in $script:Nodes.Keys) {

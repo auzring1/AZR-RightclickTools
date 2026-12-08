@@ -16,6 +16,8 @@ public class QuickActionTests
         throw new FileNotFoundException("src\\Actions.psd1 was not found above the test folder.");
     }
 
+    private static string Line(string id) => ManifestText().Split('\n').First(l => l.Contains($"Id = '{id}';"));
+
     [Fact]
     public void Every_AppAction_in_the_manifest_is_a_quick_action()
     {
@@ -29,7 +31,37 @@ public class QuickActionTests
     {
         var text = ManifestText();
         foreach (var a in QuickActions.All)
-            Assert.Matches($@"Id = '{a.Id}';[^\r\n]*AppAction = '{a.Id}'", text);
+            Assert.Matches($@"Id = '{a.Id}';[^\r\n]*(AppAction|BulkAction) = '{a.Id}'", text);
+    }
+
+    [Fact]
+    public void Where_the_menu_offers_an_action_the_app_can_run_it_there()
+    {
+        // Targets in the menu and the scope in the app must agree, or the menu would open an error instead of the action.
+        foreach (var a in QuickActions.All)
+        {
+            var targets = Regex.Match(Line(a.Id), @"Targets = ([^;]+);").Groups[1].Value;
+            Assert.Equal(targets.Contains("'Collection'"), a.RunsOnCollections);
+            Assert.Equal(targets.Contains("'Device'"), a.RunsOnDevices);
+        }
+    }
+
+    [Fact]
+    public void Every_collection_menu_item_opens_a_quick_action()
+    {
+        foreach (var line in ManifestText().Split('\n').Where(l => l.Contains("Id = '") && l.Contains("Targets = ") && Regex.IsMatch(l, @"Targets = [^;]*'Collection'")))
+            Assert.Matches(@"(App = 'action'; AppAction|BulkAction) = '", line);
+    }
+
+    [Fact]
+    public void Site_actions_are_flagged_so_the_app_connects_to_the_site_first()
+    {
+        foreach (var id in new[] { "WakeOnLan", "DeleteFromConfigMgr", "ShowCollections", "StatusMessages", "AddToCollection", "RemoveFromCollection" })
+            Assert.True(QuickActions.Find(id)!.NeedsSite, id);
+        Assert.False(QuickActions.Find("Restart")!.NeedsSite);
+        Assert.True(LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "WakeOnLan"]).SiteNeeded);
+        Assert.False(LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "Restart"]).SiteNeeded);
+        Assert.True(LaunchOptions.Parse(["--page", "action", "--collection", "ABC00012", "--action", "Restart"]).SiteNeeded);
     }
 
     [Fact]
@@ -62,6 +94,20 @@ public class QuickActionTests
         Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "FormatDisk"]));
         Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--computer", "PC01"]));
         Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--action", "HardwareInventory"]));
+    }
+
+    [Fact]
+    public void Action_page_runs_on_a_collection_when_the_action_allows_it()
+    {
+        var o = LaunchOptions.Parse(["--page", "action", "--collection", "abc00012", "--action", "HardwareInventory", "--server", "SITE01", "--namespace", @"root\sms\site_ABC"]);
+        Assert.Equal("ABC00012", o.Collection);
+        Assert.Null(o.Computer);
+        Assert.Equal("ABC", o.SiteCode);
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--collection", "ABC00012", "--computer", "PC01", "--action", "HardwareInventory"]));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--collection", "ABC00012", "--action", "Rdp"]));          // one device only
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "ExportMembers"]));      // collections only
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--collection", "##SUB:CollectionID##", "--action", "Ping"]));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--collection", "not an id", "--action", "Ping"]));
     }
 }
 
