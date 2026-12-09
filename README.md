@@ -46,25 +46,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and known assumptio
 
 On a workstation with the ConfigMgr console:
 
-1. Download the **`AZR-Tools` zip** (the build from the latest CI run on the Actions tab, or the zip you were given) and extract it. It contains the `app` folder with `AZR.exe`. Do **not** use GitHub's "Source code (zip)" or `git clone` for normal use: they have no `AZR.exe`, so every menu item falls back to the slower PowerShell windows. (To build the app yourself: `dotnet publish dotnet\src\AZR.Desktop -c Release -r win-x64 --self-contained -o app`.)
-2. Open an **elevated** PowerShell (Run as administrator).
-3. `cd` into the repository folder.
-4. Run the installer **as a file**. Do not paste its contents into the console; it needs to know where the repo is and will refuse to run otherwise.
+1. Download **`AZR-Tools-Setup-x.y.z.exe`** from the latest [release](../../releases/latest) and double-click it. It is a normal Windows setup: it asks for an install folder and for the ConfigMgr console folder (it fills in the one it finds), installs `AZR.exe`, adds the **AZR Tools** right-click menu to the console, creates a Start menu entry and appears in **Apps & features**, where you can also uninstall it. Close and reopen the ConfigMgr console afterwards.
+2. For a silent install: `AZR-Tools-Setup-x.y.z.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CONSOLEDIR="C:\Program Files (x86)\Microsoft Configuration Manager\AdminConsole"` (add `/DIR="..."` for another install folder). Running the setup again upgrades in place.
+3. The setup program is not code-signed, so Windows SmartScreen may show "Windows protected your PC": choose **More info**, then **Run anyway**. The menu step runs Windows PowerShell hidden once during setup; if it fails, the reason is in `install-menu.log` in the install folder.
 
-```powershell
-cd C:\path\to\AZR-RightclickTools
-.\installer\Install-AZRRightClickTools.ps1          # add -WhatIf to preview
-```
+Without the setup program (advanced, for example to change the source): download the **`AZR-Tools` zip** (same files, no setup program), extract it, open an **elevated** PowerShell and run `.\installer\Install-AZRRightClickTools.ps1` **as a file** (add `-WhatIf` to preview; with script execution blocked use `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-AZRRightClickTools.ps1`). Do **not** use GitHub's "Source code (zip)": it has no `AZR.exe`, so every menu item would fall back to the slower PowerShell windows. To build the app yourself: `dotnet publish dotnet\src\AZR.Desktop -c Release -r win-x64 --self-contained -o app`; to build the setup program, run `tools\Build-Setup.ps1` (it installs Inno Setup with Chocolatey when needed).
 
-If script execution is blocked, bypass the policy for that one process only:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\Install-AZRRightClickTools.ps1
-```
-
-If you downloaded a ZIP, run `Get-ChildItem -Recurse | Unblock-File` in the extracted folder first.
-
-The installer ends with a self-check (it loads the installed module and lists the menu XML files it wrote). A healthy run prints `Module check OK`, a `Collection menu goes to:` line (the installer adds the collection menu to every console folder that looks like a device collection node and lists them), two `Menu XML:` lines and a green `AZR.exe installed: N menu entries open it, 0 still use PowerShell` line. A red `AZR.exe NOT installed` line means the menu will use PowerShell for everything: install from the zip above. **Close and reopen the ConfigMgr console**, then right-click a device.
+The script installer ends with a self-check (it loads the installed module and lists the menu XML files it wrote). A healthy run prints `Module check OK`, a `Collection menu goes to:` line (the installer adds the collection menu to every console folder that looks like a device collection node and lists them), two `Menu XML:` lines and a green `AZR.exe installed: N menu entries open it, 0 still use PowerShell` line. A red `AZR.exe NOT installed` line means the menu will use PowerShell for everything: install from the zip above. **Close and reopen the ConfigMgr console**, then right-click a device.
 
 Use `-ConsoleDir` if the console is not auto-detected. Remove with `.\installer\Uninstall-AZRRightClickTools.ps1`.
 

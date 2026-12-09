@@ -1,0 +1,61 @@
+<#
+.SYNOPSIS
+    CI check: installs the setup program silently against a fake ConfigMgr console, checks the result, uninstalls and checks again.
+#>
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$SetupPath)
+$ErrorActionPreference = 'Stop'
+function Assert-That([bool]$Condition, [string]$Message) { if (-not $Condition) { throw "Setup check failed: $Message" } }
+
+$work = Join-Path $env:RUNNER_TEMP ('azr-setup-' + [guid]::NewGuid().ToString('N'))
+$install = Join-Path $work 'Install'
+$console = Join-Path $work 'AdminConsole'
+$actions = Join-Path $console 'XmlStorage\Extensions\Actions'
+$otherCollection = '99999999-8888-7777-6666-555555555555'
+New-Item -ItemType Directory -Path (Join-Path $actions $otherCollection), (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee') -Force | Out-Null
+# A folder of another extension that looks like a collection node, and one that does not; the first one must get the menu.
+Set-Content -LiteralPath (Join-Path $actions "$otherCollection\Other.xml") -Value '<A DisplayName="Other"><P>##SUB:CollectionID## ##SUB:Name##</P></A>'
+Set-Content -LiteralPath (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\Other.xml') -Value '<A DisplayName="Other"><P>##SUB:ResourceID##</P></A>'
+
+function Invoke-Setup([string[]]$Arguments, [string]$What) {
+    $p = Start-Process -FilePath $SetupPath -ArgumentList $Arguments -Wait -PassThru
+    Assert-That ($p.ExitCode -eq 0) "$What exited with $($p.ExitCode)"
+}
+
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", "/LOG=`"$work\setup.log`"") 'Install'
+
+foreach ($f in 'App\AZR.exe', 'Module\AZR.RightClickTools\AZR.RightClickTools.psd1', 'Launcher\Invoke-AZRLauncher.ps1', 'Actions.psd1', 'Nodes.psd1', 'tools\Build-ConsoleExtension.ps1', 'installer\Register-AZRMenu.ps1', 'unins000.exe') {
+    Assert-That (Test-Path -LiteralPath (Join-Path $install $f)) "$f was not installed"
+}
+$log = Get-Content -LiteralPath (Join-Path $install 'install-menu.log') -Raw
+Write-Host $log
+Assert-That ($log -match '0 still use PowerShell') 'the menu still sends entries to PowerShell'
+Assert-That ($log -match [regex]::Escape($otherCollection)) 'the extra collection folder was not found'
+Assert-That (-not (Test-Path (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\AZR-RightClickTools.xml'))) 'a non-collection folder got the menu'
+foreach ($guid in 'ed9dee86-eadd-4ac8-82a1-7234a4646e62', '3fd01cd1-9e01-461e-92cd-94866b8d1f39', $otherCollection) {
+    $xml = Join-Path $actions "$guid\AZR-RightClickTools.xml"
+    Assert-That (Test-Path -LiteralPath $xml) "no menu file for node $guid"
+    $text = Get-Content -LiteralPath $xml -Raw
+    Assert-That ($text -like "*$($install -replace '\\', '\')\App\AZR.exe*") "the menu for $guid does not point at the installed AZR.exe"
+    Assert-That ($text -notmatch 'PowerShell\.exe') "the menu for $guid still starts PowerShell"
+}
+Assert-That (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'AZR Tools\AZR Tools.lnk')) 'the Start menu shortcut is missing'
+$uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B5C2E7A4-3D1F-4B6A-9E0C-7A1D2F4C8E55}_is1'
+Assert-That (Test-Path $uninstallKey) 'the uninstall entry for Apps & features is missing'
+Write-Host ("Apps & features entry: {0} {1}" -f (Get-ItemProperty $uninstallKey).DisplayName, (Get-ItemProperty $uninstallKey).DisplayVersion)
+
+# The installed app starts (demo data, no network).
+$p = Start-Process -FilePath (Join-Path $install 'App\AZR.exe') -ArgumentList @('--page', 'action', '--computer', 'DEMO-PC01', '--action', 'HardwareInventory', '--demo') -PassThru
+Assert-That ($p.WaitForExit(60000)) 'the installed AZR.exe did not finish'
+Assert-That ($p.ExitCode -eq 0) "the installed AZR.exe exited with $($p.ExitCode)"
+
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"") 'Upgrade over the same folder'
+
+$p = Start-Process -FilePath (Join-Path $install 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
+Assert-That ($p.ExitCode -eq 0) "Uninstall exited with $($p.ExitCode)"
+Start-Sleep -Seconds 3
+Assert-That (-not (Get-ChildItem -Path $actions -Recurse -Filter 'AZR-RightClickTools.xml' -ErrorAction SilentlyContinue)) 'menu files are left in the console after uninstalling'
+Assert-That (Test-Path (Join-Path $actions "$otherCollection\Other.xml")) 'the uninstaller removed another extension''s file'
+Assert-That (-not (Test-Path (Join-Path $install 'App\AZR.exe'))) 'AZR.exe is left after uninstalling'
+Assert-That (-not (Test-Path $uninstallKey)) 'the Apps & features entry is left after uninstalling'
+Write-Host 'Setup check passed: install, upgrade and uninstall.'

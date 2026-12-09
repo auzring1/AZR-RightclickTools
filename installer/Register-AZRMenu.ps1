@@ -1,0 +1,83 @@
+<#
+.SYNOPSIS
+    Adds the AZR Tools right-click menu to a ConfigMgr console. Run by the setup program, not by hand.
+.DESCRIPTION
+    Generates the console extension XML from the installed Actions.psd1 and Nodes.psd1 and writes it under
+    <ConsoleDir>\XmlStorage\Extensions\Actions\<node GUID>\. The menu goes to the known device and collection folders and to every other
+    console folder that looks like a device collection node (see Select-AZRCollectionNodeFolder). Everything it does is written to -LogPath.
+    It exits with a non-zero code when the menu could not be written, so the setup program can say so.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$InstallDir,
+    [Parameter(Mandatory)][string]$ConsoleDir,
+    [string]$LogPath
+)
+$ErrorActionPreference = 'Stop'
+
+# This script is meant for Windows PowerShell 5.1. When something else started it (a PowerShell 7 session, a build agent) the PSModulePath it
+# inherited points at PowerShell 7 modules, and Windows PowerShell then cannot load its own core cmdlets such as Import-PowerShellDataFile.
+if ($PSVersionTable.PSVersion.Major -le 5) {
+    $env:PSModulePath = (@(
+            (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'),
+            (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'),
+            (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules')
+        )) -join ';'
+}
+
+function Write-Log([string]$Text) {
+    if ($LogPath) { Add-Content -LiteralPath $LogPath -Value ("{0:u} {1}" -f (Get-Date), $Text) -Encoding UTF8 }
+    Write-Host $Text
+}
+
+try {
+    if ($LogPath) { Set-Content -LiteralPath $LogPath -Value '' -Encoding UTF8 }
+    Write-Log "Registering the AZR Tools menu: install folder '$InstallDir', console folder '$ConsoleDir'"
+    if (-not (Test-Path -LiteralPath $ConsoleDir)) { throw "The ConfigMgr console folder '$ConsoleDir' does not exist." }
+    $appExe = Join-Path $InstallDir 'App\AZR.exe'
+    $launcher = Join-Path $InstallDir 'Launcher\Invoke-AZRLauncher.ps1'
+    $manifest = Join-Path $InstallDir 'Actions.psd1'
+    $nodesFile = Join-Path $InstallDir 'Nodes.psd1'
+    $tools = Join-Path $InstallDir 'tools'
+    foreach ($p in $appExe, $launcher, $manifest, $nodesFile, (Join-Path $tools 'Build-ConsoleExtension.ps1'), (Join-Path $tools 'Get-AZRConsoleNodes.ps1')) {
+        if (-not (Test-Path -LiteralPath $p)) { throw "Missing installed file: $p" }
+    }
+
+    $actionsDir = Join-Path $ConsoleDir 'XmlStorage\Extensions\Actions'
+    New-Item -ItemType Directory -Path $actionsDir -Force | Out-Null
+
+    # A console can keep several node folders for collections; the menu goes to every folder that looks like one.
+    $extra = @()
+    try {
+        . (Join-Path $tools 'Get-AZRConsoleNodes.ps1')
+        $known = @()
+        foreach ($n in (Import-PowerShellDataFile -Path $nodesFile).Values) { $known += @($n.Guid) + @($n.AlsoGuids) }
+        $extra = @(Select-AZRCollectionNodeFolder -Node @(Get-AZRConsoleNodeInfo -ActionsPath $actionsDir) -ExcludeGuid ($known | Where-Object { $_ }))
+    }
+    catch { Write-Log "Could not scan the console for collection folders: $($_.Exception.Message)" }
+    $collectionGuid = (Import-PowerShellDataFile -Path $nodesFile).Collection.Guid
+    Write-Log ("Collection menu goes to: {0}{1}" -f $collectionGuid, $(if ($extra) { ' and ' + ($extra -join ', ') } else { ' (no other collection folders found in this console)' }))
+
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
+    try {
+        & (Join-Path $tools 'Build-ConsoleExtension.ps1') -LauncherPath $launcher -AppPath $appExe -ExtraCollectionGuids $extra -OutputPath $tmp -ManifestPath $manifest -NodesPath $nodesFile
+        Copy-Item -Path (Join-Path $tmp '*') -Destination $actionsDir -Recurse -Force
+    }
+    finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+
+    $written = @(Get-ChildItem -Path $actionsDir -Recurse -Filter 'AZR-RightClickTools.xml' -ErrorAction SilentlyContinue)
+    if (-not $written) { throw "No menu file was written under $actionsDir." }
+    $viaApp = 0; $viaPowerShell = 0
+    foreach ($f in $written) {
+        Write-Log "Menu XML: $($f.FullName)"
+        foreach ($path in ([xml](Get-Content -LiteralPath $f.FullName -Raw)).SelectNodes('//Executable/FilePath')) {
+            if ($path.InnerText -like '*AZR.exe') { $viaApp++ } else { $viaPowerShell++ }
+        }
+    }
+    Write-Log ("AZR.exe installed: {0} menu entries open it, {1} still use PowerShell." -f $viaApp, $viaPowerShell)
+    Write-Log 'Done. Restart the ConfigMgr console.'
+}
+catch {
+    Write-Log "FAILED: $($_.Exception.Message)"
+    exit 1
+}

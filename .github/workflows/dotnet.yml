@@ -71,3 +71,19 @@ jobs:
         with:
           name: AZR-Tools
           path: AZR-Tools.zip
+      - name: Build the setup program
+        id: setup
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content dotnet/Directory.Build.props)).Project.PropertyGroup.Version
+          $path = .\tools\Build-Setup.ps1 -Version $version -PkgDir pkg -OutDir setup | Select-Object -Last 1
+          "path=$path" >> $env:GITHUB_OUTPUT
+      - name: Check the setup program (silent install, upgrade, uninstall against a fake console)
+        shell: pwsh
+        env:
+          SETUP_PATH: ${{ steps.setup.outputs.path }}
+        run: .\tools\Test-Setup.ps1 -SetupPath $env:SETUP_PATH
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZR-Tools-Setup
+          path: setup/*.exe

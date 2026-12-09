@@ -119,3 +119,9 @@ Run these with the AZR-Tools zip installed. The installer must end with `0 still
 - [ ] Hardware audit > **Inventory check** page: shows the raw chassis and Secure Boot values and their types; Chassis and Secure Boot should now be filled in if the classes have data
 - [ ] User Information opens from a user row (`DOMAIN\sam (Last, First)` is accepted); the user menu has Information, Group Memberships, Primary Devices, User Collections, Unlock, Enable, Disable and Require Password Change
 - [ ] Application menu: Deployments and Content Distribution. Distribution point menu: Content, Failed Content, Redistribute Failed Content (asks first)
+
+## 13. Setup program
+- [ ] Double-click `AZR-Tools-Setup-x.y.z.exe` on the console computer: it asks for the install folder and the console folder (pre-filled), finishes with a note that the menu was added, and **AZR Tools** is in the Start menu and in Apps & features
+- [ ] After restarting the console the right-click menus are there; `install-menu.log` in the install folder shows `Collection menu goes to:` and `0 still use PowerShell`
+- [ ] Running the setup again upgrades in place; uninstalling from Apps & features removes the menus from the console and the install folder
+- [ ] SmartScreen shows "More info > Run anyway" (the setup is unsigned) and nothing else gets in the way (antivirus, AppLocker, a PowerShell execution policy set by Group Policy)

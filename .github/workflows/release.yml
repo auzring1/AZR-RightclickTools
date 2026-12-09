@@ -52,21 +52,37 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "zip=$zip" >> $env:GITHUB_ENV
           "hash=$hash" >> $env:GITHUB_ENV
+      - name: Build the setup program
+        id: setup
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          $path = .\tools\Build-Setup.ps1 -Version $env:VERSION -PkgDir pkg -OutDir setup | Select-Object -Last 1
+          "path=$path" >> $env:GITHUB_OUTPUT
+      - name: Check the setup program (silent install, upgrade, uninstall against a fake console)
+        shell: pwsh
+        env:
+          SETUP_PATH: ${{ steps.setup.outputs.path }}
+        run: .\tools\Test-Setup.ps1 -SetupPath $env:SETUP_PATH
       - name: Publish the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
           TARGET_SHA: ${{ github.sha }}
+          SETUP_PATH: ${{ steps.setup.outputs.path }}
         run: |
           $tag = "v$env:VERSION"
           $notes = @"
           ## AZR Tools $env:VERSION
 
-          **Install:** download ``$env:zip`` (not "Source code (zip)", which has no ``AZR.exe``), extract it, and run ``installer\Install-AZRRightClickTools.ps1`` from an elevated PowerShell. The installer should end with ``AZR.exe installed: N menu entries open it, 0 still use PowerShell``. Restart the ConfigMgr console.
+          **Install:** download ``AZR-Tools-Setup-$env:VERSION.exe`` and double-click it on a computer that has the ConfigMgr console. It installs the app, finds the console, adds the right-click menu and shows up in Apps & features. Then restart the console. The setup program is not code-signed, so Windows SmartScreen may ask you to choose "More info" and "Run anyway".
+
+          ``$env:zip`` holds the same files without the setup program, for people who prefer to install from a script.
 
           Changes are in the pull requests merged since the previous release. Lab checks are in ``docs/LAB-TESTS.md``.
 
           SHA-256 of the zip: ``$env:hash``
           "@
-          gh release create $tag $env:zip --title "AZR Tools $env:VERSION" --notes $notes --target $env:TARGET_SHA
+          gh release create $tag $env:SETUP_PATH $env:zip --title "AZR Tools $env:VERSION" --notes $notes --target $env:TARGET_SHA
