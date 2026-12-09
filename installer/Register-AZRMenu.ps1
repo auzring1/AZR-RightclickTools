@@ -14,6 +14,8 @@ param(
     [string]$LogPath
 )
 $ErrorActionPreference = 'Stop'
+# Get-AZRConsoleNodes.ps1 is dot-sourced below and has its own $ConsoleDir, which would replace this one, so keep a copy.
+$consoleFolder = $ConsoleDir
 
 # This script is meant for Windows PowerShell 5.1. When something else started it (a PowerShell 7 session, a build agent) the PSModulePath it
 # inherited points at PowerShell 7 modules, and Windows PowerShell then cannot load its own core cmdlets such as Import-PowerShellDataFile.
@@ -60,10 +62,10 @@ try {
 
     # Menu icons: a small assembly in the console's bin folder that the menu XML refers to. When it cannot be built the menu is written without icons.
     $iconAssembly = $null
-    $iconDll = Join-Path $ConsoleDir 'bin\AZRIcons.dll'
+    $iconDll = Join-Path $consoleFolder 'bin\AZRIcons.dll'
     $iconDir = Join-Path $InstallDir 'icons'
     try {
-        if (-not (Test-Path -LiteralPath (Join-Path $ConsoleDir 'bin'))) { throw "the console has no bin folder at $ConsoleDir" }
+        if (-not (Test-Path -LiteralPath (Join-Path $consoleFolder 'bin'))) { throw "the console has no bin folder at $consoleFolder" }
         try { $count = & (Join-Path $tools 'New-AZRIconAssembly.ps1') -IconDir $iconDir -OutputPath $iconDll }
         catch [System.IO.IOException] {
             # The console is open and holds the old file: keep it, it still has the icons.
