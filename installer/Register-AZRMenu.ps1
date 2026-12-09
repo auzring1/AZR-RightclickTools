@@ -97,6 +97,6 @@ try {
     Write-Log 'Done. Restart the ConfigMgr console.'
 }
 catch {
-    Write-Log "FAILED: $($_.Exception.Message)"
+    Write-Log "FAILED: $($_.Exception.Message) (at $($_.InvocationInfo.ScriptName) line $($_.InvocationInfo.ScriptLineNumber): $($_.InvocationInfo.Line.Trim()))"
     exit 1
 }
