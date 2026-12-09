@@ -15,6 +15,16 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# This script is meant for Windows PowerShell 5.1. When something else started it (a PowerShell 7 session, a build agent) the PSModulePath it
+# inherited points at PowerShell 7 modules, and Windows PowerShell then cannot load its own core cmdlets such as Import-PowerShellDataFile.
+if ($PSVersionTable.PSVersion.Major -le 5) {
+    $env:PSModulePath = (@(
+            (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'),
+            (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'),
+            (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules')
+        )) -join ';'
+}
+
 function Write-Log([string]$Text) {
     if ($LogPath) { Add-Content -LiteralPath $LogPath -Value ("{0:u} {1}" -f (Get-Date), $Text) -Encoding UTF8 }
     Write-Host $Text
