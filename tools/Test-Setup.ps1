@@ -42,10 +42,23 @@ foreach ($guid in 'ed9dee86-eadd-4ac8-82a1-7234a4646e62', '3fd01cd1-9e01-461e-92
 Assert-That ($log -match 'Icons: .*AZRIcons\.dll \(\d+ icons\)') 'the icon assembly was not built'
 $iconDll = Join-Path $console 'bin\AZRIcons.dll'
 Assert-That (Test-Path -LiteralPath $iconDll) 'AZRIcons.dll is not in the console bin folder'
-# The icons read back as bitmaps the way the console reads them, and the menu names them.
-$iconAsm = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($iconDll))
-$iconManager = New-Object System.Resources.ResourceManager('AZRIcons.Resources', $iconAsm)
-foreach ($name in 'Azr', 'ClientActions', 'SecurityTools') { Assert-That ($iconManager.GetObject($name) -is [System.Drawing.Bitmap]) "icon $name is not a bitmap in AZRIcons.dll" }
+# The icons read back as bitmaps the way the console reads them. The console is .NET Framework, so this runs in Windows PowerShell 5.1
+# (PowerShell 7 cannot read Bitmap resources).
+$readIcons = Join-Path $work 'read-icons.ps1'
+Set-Content -LiteralPath $readIcons -Encoding ASCII -Value @'
+param([string]$Dll)
+Add-Type -AssemblyName System.Drawing
+$asm = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($Dll))
+$manager = New-Object System.Resources.ResourceManager('AZRIcons.Resources', $asm)
+foreach ($name in 'Azr', 'ClientActions', 'SecurityTools') {
+    $icon = $manager.GetObject($name)
+    if ($icon -isnot [System.Drawing.Bitmap]) { Write-Output "NOT-BITMAP:$name"; exit 1 }
+    Write-Output ("OK:{0} {1}x{2}" -f $name, $icon.Width, $icon.Height)
+}
+'@
+$iconCheck = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $readIcons -Dll $iconDll
+Write-Host ($iconCheck -join "`n")
+Assert-That ($LASTEXITCODE -eq 0 -and ($iconCheck | Where-Object { $_ -like 'OK:Azr 32x32' })) 'the icons in AZRIcons.dll do not read back as 32x32 bitmaps'
 $deviceMenu = Get-Content -LiteralPath (Join-Path $actions 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml') -Raw
 Assert-That ($deviceMenu -match '<ImageResourceName>Azr</ImageResourceName>' -and $deviceMenu -match '<ImageResourceName>ClientActions</ImageResourceName>') 'the menu does not name its icons'
 Assert-That ($deviceMenu -match '<Type>AZRIcons\.Resources\.resources</Type>') 'the menu does not name the icon resources'
