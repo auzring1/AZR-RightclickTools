@@ -48,6 +48,10 @@ public static class ObjectPages
         [
             new("Deployments", Glyphs.Apps, demo ? Demo(DemoData.AppDeployments) : Rows(ct => sms!.ApplicationDeploymentsAsync(app, ct)),
                 Charts: r => AppDeployments.Charts(r.Cast<AppDeploymentRow>().ToList()), EmptyText: "This application has no deployments."),
+            new("Distribution", Glyphs.Network, demo ? Demo(DemoData.DpContent) : Rows(ct => sms!.ApplicationContentAsync(app, ct)),
+                Charts: r => DpContent.Charts(r.Cast<ContentRow>().ToList()),
+                Actions: [new RowAction("Redistribute", Risk.Change, demo ? (_, ct) => Pretend(ct) : (r, ct) => sms!.RedistributeAsync((ContentRow)r, ct))],
+                EmptyText: "This application's content is not targeted at any distribution point."),
         ];
         return new ShellWindow($"Application - {app}", $"Where the application is deployed and how it is going. {Where(site)}.", pages, [app]);
     }
@@ -61,6 +65,10 @@ public static class ObjectPages
                 Charts: r => DpContent.Charts(r.Cast<ContentRow>().ToList()),
                 Actions: [new RowAction("Redistribute", Risk.Change, demo ? (_, ct) => Pretend(ct) : (r, ct) => sms!.RedistributeAsync((ContentRow)r, ct))],
                 EmptyText: "No content is targeted at this distribution point."),
+            new("Failed", Glyphs.Blocked, demo ? Demo(() => DemoData.DpContent().Where(r => ContentDashboard.IsFailed(r.StateCode)).ToList()) : Rows(async ct => (await sms!.DistributionPointContentAsync(dp, ct)).Where(r => ContentDashboard.IsFailed(r.StateCode)).ToList()),
+                Charts: r => DpContent.Charts(r.Cast<ContentRow>().ToList()),
+                Actions: [new RowAction("Redistribute", Risk.Change, demo ? (_, ct) => Pretend(ct) : (r, ct) => sms!.RedistributeAsync((ContentRow)r, ct))],
+                EmptyText: "No content on this distribution point has failed."),
         ];
         return new ShellWindow($"Distribution Point - {dp}", $"Content on this distribution point, failed items first. {Where(site)}.", pages, [dp]);
     }

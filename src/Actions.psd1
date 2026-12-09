@@ -73,7 +73,17 @@
                 @{ Id = 'BrowseC';            Name = 'Browse C$';               Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'BrowseC'; Description = 'Opens the administrative C$ share.' }
                 @{ Id = 'ComputerManagement'; Name = 'Computer Management';     Targets = 'Device'; Risk = 'Read'; App = 'action'; AppAction = 'ComputerManagement'; Description = 'Opens Computer Management for the device.' }
                 @{ Id = 'SystemInfo';         Name = 'System Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:SystemInfo'; App = 'sysinfo'; Description = 'Software, services, processes, updates, profiles, sessions, local admins, disks and network, with service/process/profile/software actions.' }
-                @{ Id = 'DeleteFromConfigMgr';   Name = 'Delete Device from ConfigMgr'; Targets = 'Device'; Risk = 'Destructive'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'DeleteFromConfigMgr'; Description = 'Deletes the device record from ConfigMgr.' }
+            )
+        }
+        @{
+            Name = 'Dashboards'
+            Actions = @(
+                @{ Id = 'DashboardLaps';        Name = 'LAPS Dashboard';                 Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Window:Dashboard'; App = 'laps'; AppOnly = $true; Description = 'Which computers have a LAPS password in AD, which flavor, and whether the expiry is within policy.' }
+                @{ Id = 'DashboardBitLocker';   Name = 'BitLocker Compliance Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'bitlocker'; AppOnly = $true; Description = 'ConfigMgr BitLocker inventory compared with recovery keys in AD, for every device.' }
+                @{ Id = 'DashboardUpdates';     Name = 'Software Update Status Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'updates'; AppOnly = $true; Description = 'Update deployment compliance by deployment and by device, with a scan action.' }
+                @{ Id = 'DashboardAdCleanup';   Name = 'Active Directory Cleanup Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD', 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'adcleanup'; AppOnly = $true; Description = 'Devices only in ConfigMgr, only in AD, or in both, with stale and misplaced objects.' }
+                @{ Id = 'DashboardContent';     Name = 'Content Distribution Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'content'; AppOnly = $true; Description = 'Distribution point health, failed and in-progress content, with redistribute.' }
+                @{ Id = 'DashboardHardware';    Name = 'Hardware and Firmware Audit';    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'hardware'; AppOnly = $true; Description = 'Devices by manufacturer, model, chassis, BIOS, Secure Boot, UEFI and TPM.' }
             )
         }
         @{
@@ -101,19 +111,29 @@
         @{
             Name = 'User Tools'
             Actions = @(
-                @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state, groups, primary devices and user collections, with unlock, enable, disable, expire password and add to collection.' }
+                @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state from Active Directory, with unlock, enable, disable and expire password.' }
+                @{ Id = 'UserGroups';      Name = 'Group Memberships'; Targets = 'User'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; App = 'user'; AppSection = 'Groups'; AppOnly = $true; Description = 'Active Directory groups the user is a member of.' }
+                @{ Id = 'UserDevices';     Name = 'Primary Devices'; Targets = 'User'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'user'; AppSection = 'Devices'; AppOnly = $true; Description = 'Devices ConfigMgr records as primary devices of the user.' }
+                @{ Id = 'UserCollections'; Name = 'User Collections'; Targets = 'User'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'user'; AppSection = 'Collections'; AppOnly = $true; Description = 'User collections the user is in, with add to collection.' }
+                @{ Id = 'UnlockUser';          Name = 'Unlock Account';                       Targets = 'User'; Risk = 'Change'; Requires = 'AD'; App = 'action'; AppAction = 'UnlockUser'; AppOnly = $true; Description = 'Unlocks the Active Directory account.' }
+                @{ Id = 'EnableUser';          Name = 'Enable Account';                       Targets = 'User'; Risk = 'Change'; Requires = 'AD'; App = 'action'; AppAction = 'EnableUser'; AppOnly = $true; Description = 'Enables a disabled Active Directory account.' }
+                @{ Id = 'DisableUser';         Name = 'Disable Account';                      Targets = 'User'; Risk = 'Destructive'; Requires = 'AD'; App = 'action'; AppAction = 'DisableUser'; AppOnly = $true; Description = 'Disables the Active Directory account.' }
+                @{ Id = 'ExpireUserPassword';  Name = 'Require Password Change at Next Logon'; Targets = 'User'; Risk = 'Change'; Requires = 'AD'; App = 'action'; AppAction = 'ExpireUserPassword'; AppOnly = $true; Description = 'Forces a password change at the next sign-in.' }
             )
         }
         @{
             Name = 'Application Tools'
             Actions = @(
                 @{ Id = 'ApplicationDeployments'; Name = 'Deployments'; Targets = 'Application'; Risk = 'Read'; Ui = 'Window:ApplicationDeployments'; App = 'app'; AppOnly = $true; Description = 'Where the application is deployed and how many devices installed it, are in progress, failed or are unknown.' }
+                @{ Id = 'ApplicationDistribution'; Name = 'Content Distribution'; Targets = 'Application'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'app'; AppSection = 'Distribution'; AppOnly = $true; Description = 'Which distribution points have the application content and in what state, with redistribute.' }
             )
         }
         @{
             Name = 'Distribution Point Tools'
             Actions = @(
                 @{ Id = 'DistributionPointContent'; Name = 'Content on this Distribution Point'; Targets = 'DistributionPoint'; Risk = 'Read'; Ui = 'Window:DistributionPointContent'; App = 'dp'; AppOnly = $true; Description = 'All content on the distribution point with its state, failed items first, and a redistribute action.' }
+                @{ Id = 'DistributionPointFailed'; Name = 'Failed Content'; Targets = 'DistributionPoint'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'dp'; AppSection = 'Failed'; AppOnly = $true; Description = 'Only the content that failed or is retrying on this distribution point.' }
+                @{ Id = 'RedistributeFailed'; Name = 'Redistribute Failed Content'; Targets = 'DistributionPoint'; Risk = 'Change'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'RedistributeFailed'; AppOnly = $true; Description = 'Asks ConfigMgr to redistribute every failed package to this distribution point.' }
             )
         }
         @{

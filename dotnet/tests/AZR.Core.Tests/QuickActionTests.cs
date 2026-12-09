@@ -43,6 +43,8 @@ public class QuickActionTests
             var targets = Regex.Match(Line(a.Id), @"Targets = ([^;]+);").Groups[1].Value;
             Assert.Equal(targets.Contains("'Collection'"), a.RunsOnCollections);
             Assert.Equal(targets.Contains("'Device'"), a.RunsOnDevices);
+            Assert.Equal(targets.Contains("'User'"), a.RunsOnUsers);
+            Assert.Equal(targets.Contains("'DistributionPoint'"), a.RunsOnDistributionPoints);
         }
     }
 
@@ -50,18 +52,40 @@ public class QuickActionTests
     public void Every_collection_menu_item_opens_a_quick_action()
     {
         foreach (var line in ManifestText().Split('\n').Where(l => l.Contains("Id = '") && l.Contains("Targets = ") && Regex.IsMatch(l, @"Targets = [^;]*'Collection'")))
-            Assert.Matches(@"(App = 'action'; AppAction|BulkAction) = '", line);
+            Assert.Matches(@"(App = 'action'; AppAction|BulkAction) = '|AppOnly = \$true", line);   // a dashboard ignores the collection and opens its own window
     }
 
     [Fact]
     public void Site_actions_are_flagged_so_the_app_connects_to_the_site_first()
     {
-        foreach (var id in new[] { "WakeOnLan", "DeleteFromConfigMgr", "ShowCollections", "StatusMessages", "AddToCollection", "RemoveFromCollection" })
+        foreach (var id in new[] { "WakeOnLan", "ShowCollections", "StatusMessages", "AddToCollection", "RemoveFromCollection" })
             Assert.True(QuickActions.Find(id)!.NeedsSite, id);
         Assert.False(QuickActions.Find("Restart")!.NeedsSite);
         Assert.True(LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "WakeOnLan"]).SiteNeeded);
         Assert.False(LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "Restart"]).SiteNeeded);
         Assert.True(LaunchOptions.Parse(["--page", "action", "--collection", "ABC00012", "--action", "Restart"]).SiteNeeded);
+    }
+
+    [Fact]
+    public void User_and_distribution_point_actions_parse_and_stay_in_their_scope()
+    {
+        var u = LaunchOptions.Parse(["--page", "action", "--user", @"ADWHMC\ringa (Ring, Austin)", "--action", "UnlockUser"]);
+        Assert.Equal(@"ADWHMC\ringa", u.User);
+        var d = LaunchOptions.Parse(["--page", "action", "--dp", "DP01.contoso.com", "--server", "SITE01", "--action", "RedistributeFailed"]);
+        Assert.Equal("DP01.contoso.com", d.DistributionPointName);
+        Assert.True(d.SiteNeeded);
+        Assert.False(u.SiteNeeded);
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--user", "ADWHMC\\ringa", "--action", "Restart"]));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--computer", "PC01", "--action", "UnlockUser"]));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--dp", "DP01", "--action", "UnlockUser"]));
+        Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(["--page", "action", "--user", "a", "--dp", "DP01", "--action", "UnlockUser"]));
+    }
+
+    [Fact]
+    public void Destructive_user_actions_confirm_like_every_other()
+    {
+        Assert.Equal(Risk.Destructive, QuickActions.Find("DisableUser")!.Risk);
+        foreach (var id in new[] { "UnlockUser", "EnableUser", "DisableUser", "ExpireUserPassword", "RedistributeFailed" }) Assert.True(QuickActions.Find(id)!.Confirm, id);
     }
 
     [Fact]
@@ -153,7 +177,7 @@ public class QuickActionManifestTests
     public void Every_manifest_action_that_sends_a_page_to_the_app_is_covered()
     {
         // An App page that is a window, a secret viewer or a quick action; anything else would open nothing.
-        var windows = new[] { "rsc", "laps", "sysinfo", "client", "security", "bitlocker-key", "laps-password", "files", "registry", "events", "user", "app", "dp", "kiosk", "workflows", "action" };
+        var windows = new[] { "rsc", "laps", "sysinfo", "client", "security", "bitlocker-key", "laps-password", "files", "registry", "events", "user", "app", "dp", "kiosk", "workflows", "action", "bitlocker", "updates", "adcleanup", "content", "hardware" };
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ManifestText(), @"[ ;]App = '([a-z\-]+)'"))
             Assert.Contains(m.Groups[1].Value, windows);
     }

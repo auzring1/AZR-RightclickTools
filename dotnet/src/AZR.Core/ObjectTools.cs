@@ -11,7 +11,23 @@ public static partial class ObjectNames
     private static partial Regex UserRx();
 
     /// <summary>A user as ConfigMgr and AD name one: <c>DOMAIN\sam</c>, <c>sam</c> or a UPN.</summary>
-    public static string User(string? v) => v is not null && UserRx().IsMatch(v.Trim()) ? v.Trim() : throw new ArgumentException($"'{v}' is not a valid user name.");
+    public static string User(string? v)
+    {
+        var name = WithoutDisplayName(v);
+        return name is not null && UserRx().IsMatch(name) ? name : throw new ArgumentException($"'{v}' is not a valid user name.");
+    }
+
+    /// <summary>
+    /// The console shows users as <c>DOMAIN\sam (Last, First)</c>; the display name in brackets is not part of the account name.
+    /// The brackets are only removed after a space, so a real account name is never cut.
+    /// </summary>
+    public static string? WithoutDisplayName(string? v)
+    {
+        var name = v?.Trim();
+        if (name is null || !name.EndsWith(')')) return name;
+        var open = name.IndexOf(" (", StringComparison.Ordinal);
+        return open > 0 ? name[..open].TrimEnd() : name;
+    }
 
     /// <summary>The account name without the domain: <c>CONTOSO\jdoe</c> becomes <c>jdoe</c>. A UPN is returned unchanged.</summary>
     public static string SamName(string user)

@@ -27,9 +27,73 @@ public static class QuickActionRunner
     {
         var action = QuickActions.Find(options.Action ?? "") ?? throw new ArgumentException("Unknown action.");
         if (options.Demo) return 0;
-        return options.Collection is { } collection
-            ? await RunOnCollectionAsync(action, collection, site!)
-            : await RunOnDeviceAsync(action, options.Computer!, site);
+        if (options.Collection is { } collection) return await RunOnCollectionAsync(action, collection, site!);
+        if (options.User is { } user) return await RunOnUserAsync(action, user);
+        if (options.DistributionPointName is { } dp) return await RunOnDistributionPointAsync(action, dp, site!);
+        return await RunOnDeviceAsync(action, options.Computer!, site);
+    }
+
+    // ---------- one user ----------
+
+    private static async Task<int> RunOnUserAsync(QuickAction action, string user)
+    {
+        if (!AzrDialog.ConfirmRisk(null, action.Title, action.Risk, 0, user)) return Cancelled(action, [user]);
+        var ad = new UserService(user);
+        Outcome outcome;
+        string? failure = null;
+        try
+        {
+            switch (action.Id)
+            {
+                case "UnlockUser": await ad.UnlockAsync(CancellationToken.None); break;
+                case "EnableUser": await ad.SetEnabledAsync(true, CancellationToken.None); break;
+                case "DisableUser": await ad.SetEnabledAsync(false, CancellationToken.None); break;
+                case "ExpireUserPassword": await ad.ForcePasswordChangeAsync(CancellationToken.None); break;
+                default: throw new ArgumentException($"Unknown user action '{action.Id}'.");
+            }
+            outcome = Outcome.Success;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            outcome = Outcome.Failure;
+            failure = ex.Message;
+        }
+        var err = Audit.Write(Audit.Create(action.Title, [user], action.Risk, outcome, failure));
+        if (outcome == Outcome.Success) AzrDialog.Info(null, action.Title, $"{action.Title} was done for {user}." + (err is null ? "" : $"\n\nThe audit log could not be written: {err}"));
+        else AzrDialog.Error(null, $"{action.Title} could not be done for {user}.\n\n{failure}");
+        return outcome == Outcome.Success ? 0 : 1;
+    }
+
+    // ---------- one distribution point ----------
+
+    private static async Task<int> RunOnDistributionPointAsync(QuickAction action, string dp, SiteConnection site)
+    {
+        var sms = new SmsProviderService(site);
+        List<ContentRow> failed;
+        try { failed = (await sms.DistributionPointContentAsync(dp, CancellationToken.None)).Where(r => ContentDashboard.IsFailed(r.StateCode)).ToList(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AzrDialog.Error(null, $"The content of {dp} could not be read.\n\n{ex.Message}");
+            return 1;
+        }
+        if (failed.Count == 0)
+        {
+            AzrDialog.Info(null, action.Title, $"No content on {dp} has failed.");
+            return 0;
+        }
+        if (!AzrDialog.ConfirmRisk(null, action.Title, action.Risk, failed.Count, dp, "package")) return Cancelled(action, [dp]);
+
+        var problems = new List<string>();
+        foreach (var row in failed)
+        {
+            try { await sms.RedistributeAsync(row, CancellationToken.None); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { problems.Add($"{row.Package}: {ex.Message}"); }
+        }
+        var outcome = problems.Count == 0 ? Outcome.Success : problems.Count == failed.Count ? Outcome.Failure : Outcome.Partial;
+        var err = Audit.Write(Audit.Create(action.Title, [dp], action.Risk, outcome, problems.Count == 0 ? null : $"{problems.Count} of {failed.Count} failed. {string.Join("; ", problems.Take(3))}"));
+        var text = $"Redistribution was requested for {failed.Count - problems.Count} of {failed.Count} failed package(s) on {dp}." + (problems.Count == 0 ? "" : $"\n\nNot requested:\n{string.Join("\n", problems.Take(10))}") + (err is null ? "" : $"\n\nThe audit log could not be written: {err}");
+        if (problems.Count == 0) AzrDialog.Info(null, action.Title, text); else AzrDialog.Error(null, text);
+        return problems.Count == 0 ? 0 : 1;
     }
 
     // ---------- one device ----------
@@ -272,9 +336,6 @@ public static class QuickActionRunner
                         await udp.SendAsync(packet, packet.Length, new IPEndPoint(IPAddress.Broadcast, 9));
                     }
                 return $"A magic packet was sent for {macs.Count} MAC address(es) of {computer}.\nThe device wakes only if its network card allows it and the packet reaches its subnet.";
-            case QuickKind.DeleteDevice:
-                await Sms().DeleteDeviceByNameAsync(computer, ct);
-                return $"{computer} was deleted from ConfigMgr. It reappears if discovery finds it again.";
             case QuickKind.Membership:
                 var add = action.Input == QuickInput.CollectionToAdd;
                 await Sms().SetDirectRuleAsync(input.CollectionId!, computer, add, ct);

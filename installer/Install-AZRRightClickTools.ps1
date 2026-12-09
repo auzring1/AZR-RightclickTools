@@ -82,7 +82,18 @@ $launcherPath = Join-Path $dstLauncher 'Invoke-AZRLauncher.ps1'
 if ($PSCmdlet.ShouldProcess($actionsDir, 'Write console extension XML')) {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
-        & (Join-Path $repoRoot 'tools\Build-ConsoleExtension.ps1') -LauncherPath $launcherPath -AppPath $(if ($hasApp) { Join-Path $dstApp 'AZR.exe' } else { '' }) -OutputPath $tmp -ManifestPath $srcManifest -NodesPath $srcNodes
+        # A console can keep several node folders for collections. Add the menu to every folder that looks like one, so a right-click on
+        # a collection finds it wherever the console looks. The folders used are listed so a wrong guess is easy to see.
+        $extraCollection = @()
+        try {
+            . (Join-Path $repoRoot 'tools\Get-AZRConsoleNodes.ps1')
+            $known = @(); foreach ($n in (Import-PowerShellDataFile -Path $srcNodes).Values) { $known += @($n.Guid) + @($n.AlsoGuids) }
+            $extraCollection = @(Select-AZRCollectionNodeFolder -Node @(Get-AZRConsoleNodeInfo -ActionsPath $actionsDir) -ExcludeGuid ($known | Where-Object { $_ }))
+            $collectionGuid = (Import-PowerShellDataFile -Path $srcNodes).Collection.Guid
+            Write-Host ("Collection menu goes to: {0}{1}" -f $collectionGuid, $(if ($extraCollection) { ' and ' + ($extraCollection -join ', ') } else { ' (no other collection folders found in this console)' })) -ForegroundColor Cyan
+        }
+        catch { Write-Warning "Could not scan the console for collection folders: $($_.Exception.Message)" }
+        & (Join-Path $repoRoot 'tools\Build-ConsoleExtension.ps1') -LauncherPath $launcherPath -AppPath $(if ($hasApp) { Join-Path $dstApp 'AZR.exe' } else { '' }) -ExtraCollectionGuids $extraCollection -OutputPath $tmp -ManifestPath $srcManifest -NodesPath $srcNodes
         New-Item -ItemType Directory -Path $actionsDir -Force | Out-Null
         Copy-Item -Path (Join-Path $tmp '*') -Destination $actionsDir -Recurse -Force
     }
