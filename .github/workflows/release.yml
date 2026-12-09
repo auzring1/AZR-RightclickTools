@@ -24,20 +24,30 @@ jobs:
       - name: Work out the version
         id: v
         shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $v = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.version }}' } else { '${{ github.ref_name }}' -replace '^v', '' }
+          # Values come in through the environment, never pasted into the script text.
+          $v = if ($env:EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_VERSION } else { $env:REF_NAME -replace '^v', '' }
           if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$v' must look like 1.2.3" }
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Unit tests
         run: dotnet test dotnet/tests/AZR.Core.Tests -c Release
       - name: Publish AZR.exe (self-contained, win-x64)
-        run: dotnet publish dotnet/src/AZR.Desktop -c Release -r win-x64 --self-contained true "-p:Version=${{ steps.v.outputs.version }}" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: dotnet publish dotnet/src/AZR.Desktop -c Release -r win-x64 --self-contained true "-p:Version=$env:VERSION" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
       - name: Package the zip (app + PowerShell module + installer)
         shell: pwsh
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
           New-Item -ItemType Directory -Path pkg -Force | Out-Null
           Copy-Item app, src, tools, installer, README.md, LICENSE -Destination pkg -Recurse
-          $zip = "AZR-Tools-v${{ steps.v.outputs.version }}.zip"
+          $zip = "AZR-Tools-v$env:VERSION.zip"
           Compress-Archive -Path pkg\* -DestinationPath $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "zip=$zip" >> $env:GITHUB_ENV
@@ -46,10 +56,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
-          $tag = "v${{ steps.v.outputs.version }}"
+          $tag = "v$env:VERSION"
           $notes = @"
-          ## AZR Tools ${{ steps.v.outputs.version }}
+          ## AZR Tools $env:VERSION
 
           **Install:** download ``$env:zip`` (not "Source code (zip)", which has no ``AZR.exe``), extract it, and run ``installer\Install-AZRRightClickTools.ps1`` from an elevated PowerShell. The installer should end with ``AZR.exe installed: N menu entries open it, 0 still use PowerShell``. Restart the ConfigMgr console.
 
@@ -57,4 +69,4 @@ jobs:
 
           SHA-256 of the zip: ``$env:hash``
           "@
-          gh release create $tag $env:zip --title "AZR Tools ${{ steps.v.outputs.version }}" --notes $notes --target "${{ github.sha }}"
+          gh release create $tag $env:zip --title "AZR Tools $env:VERSION" --notes $notes --target $env:TARGET_SHA
