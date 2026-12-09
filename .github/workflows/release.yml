@@ -47,6 +47,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path pkg -Force | Out-Null
           Copy-Item app, src, tools, installer, README.md, LICENSE -Destination pkg -Recurse
+          New-Item -ItemType Directory -Path pkg\icons -Force | Out-Null
+          Copy-Item branding\icons\*.png -Destination pkg\icons
           $zip = "AZR-Tools-v$env:VERSION.zip"
           Compress-Archive -Path pkg\* -DestinationPath $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()

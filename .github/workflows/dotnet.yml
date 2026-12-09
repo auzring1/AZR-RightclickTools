@@ -66,6 +66,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path pkg -Force | Out-Null
           Copy-Item app, src, tools, installer, README.md, LICENSE -Destination pkg -Recurse
+          New-Item -ItemType Directory -Path pkg\icons -Force | Out-Null
+          Copy-Item branding\icons\*.png -Destination pkg\icons
           Compress-Archive -Path pkg\* -DestinationPath AZR-Tools.zip
       - uses: actions/upload-artifact@v4
         with:

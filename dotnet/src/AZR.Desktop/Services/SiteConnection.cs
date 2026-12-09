@@ -34,17 +34,8 @@ public static class SiteSettings
     }
 
     /// <summary>Writes SiteServer and SiteCode into the per-user settings file and keeps every other setting.</summary>
-    public static void Save(SiteConnection site)
-    {
-        var path = ThemeManager.SettingsPaths().First();
-        JsonObject root;
-        try { root = File.Exists(path) && JsonNode.Parse(File.ReadAllText(path)) is JsonObject o ? o : []; }
-        catch (JsonException) { root = []; }
-        root["SiteServer"] = site.Server;
-        root["SiteCode"] = site.SiteCode;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-    }
+    public static void Save(SiteConnection site) =>
+        SettingsFile.Merge(ThemeManager.SettingsPaths().First(), [new("SiteServer", site.Server), new("SiteCode", site.SiteCode)]);
 
     /// <summary>Resolves the site for a dashboard. Returns null when the person cancels the question.</summary>
     public static async Task<SiteConnection?> ResolveAsync(string? serverOverride = null, string? codeOverride = null, Window? owner = null)

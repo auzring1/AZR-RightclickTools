@@ -14,6 +14,8 @@ param(
     [string]$LogPath
 )
 $ErrorActionPreference = 'Stop'
+# Get-AZRConsoleNodes.ps1 is dot-sourced below and has its own $ConsoleDir, which would replace this one, so keep a copy.
+$consoleFolder = $ConsoleDir
 
 # This script is meant for Windows PowerShell 5.1. When something else started it (a PowerShell 7 session, a build agent) the PSModulePath it
 # inherited points at PowerShell 7 modules, and Windows PowerShell then cannot load its own core cmdlets such as Import-PowerShellDataFile.
@@ -58,9 +60,28 @@ try {
     $collectionGuid = (Import-PowerShellDataFile -Path $nodesFile).Collection.Guid
     Write-Log ("Collection menu goes to: {0}{1}" -f $collectionGuid, $(if ($extra) { ' and ' + ($extra -join ', ') } else { ' (no other collection folders found in this console)' }))
 
+    # Menu icons: a small assembly in the console's bin folder that the menu XML refers to. When it cannot be built the menu is written without icons.
+    $iconAssembly = $null
+    $iconDll = Join-Path $consoleFolder 'bin\AZRIcons.dll'
+    $iconDir = Join-Path $InstallDir 'icons'
+    try {
+        if (-not (Test-Path -LiteralPath (Join-Path $consoleFolder 'bin'))) { throw "the console has no bin folder at $consoleFolder" }
+        try { $count = & (Join-Path $tools 'New-AZRIconAssembly.ps1') -IconDir $iconDir -OutputPath $iconDll }
+        catch [System.IO.IOException] {
+            # The console is open and holds the old file: keep it, it still has the icons.
+            if (-not (Test-Path -LiteralPath $iconDll)) { throw }
+            $count = 'the existing'; Write-Log "The icon assembly is in use (the console is open?), so the existing one stays: $($_.Exception.Message)"
+        }
+        $iconAssembly = 'AZRIcons.dll'
+        Write-Log "Icons: $iconDll ($count icons)"
+    }
+    catch { Write-Log "Icons: none, the menu is written without them ($($_.Exception.Message))" }
+
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
-        & (Join-Path $tools 'Build-ConsoleExtension.ps1') -LauncherPath $launcher -AppPath $appExe -ExtraCollectionGuids $extra -OutputPath $tmp -ManifestPath $manifest -NodesPath $nodesFile
+        $build = @{ LauncherPath = $launcher; AppPath = $appExe; ExtraCollectionGuids = $extra; OutputPath = $tmp; ManifestPath = $manifest; NodesPath = $nodesFile }
+        if ($iconAssembly) { $build.IconAssembly = $iconAssembly }
+        & (Join-Path $tools 'Build-ConsoleExtension.ps1') @build
         Copy-Item -Path (Join-Path $tmp '*') -Destination $actionsDir -Recurse -Force
     }
     finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
@@ -78,6 +99,6 @@ try {
     Write-Log 'Done. Restart the ConfigMgr console.'
 }
 catch {
-    Write-Log "FAILED: $($_.Exception.Message)"
+    Write-Log "FAILED: $($_.Exception.Message) (at $($_.InvocationInfo.ScriptName) line $($_.InvocationInfo.ScriptLineNumber): $($_.InvocationInfo.Line.Trim()))"
     exit 1
 }

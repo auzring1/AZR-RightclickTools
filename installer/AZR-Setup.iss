@@ -47,6 +47,7 @@ Source: "{#PkgDir}\src\Nodes.psd1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PkgDir}\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PkgDir}\installer\Register-AZRMenu.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
 Source: "{#PkgDir}\installer\Unregister-AZRMenu.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
+Source: "{#PkgDir}\icons\*.png"; DestDir: "{app}\icons"; Flags: ignoreversion
 Source: "{#PkgDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PkgDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 

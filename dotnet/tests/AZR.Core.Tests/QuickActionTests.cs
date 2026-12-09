@@ -177,7 +177,7 @@ public class QuickActionManifestTests
     public void Every_manifest_action_that_sends_a_page_to_the_app_is_covered()
     {
         // An App page that is a window, a secret viewer or a quick action; anything else would open nothing.
-        var windows = new[] { "rsc", "laps", "sysinfo", "client", "security", "bitlocker-key", "laps-password", "files", "registry", "events", "user", "app", "dp", "kiosk", "workflows", "action", "bitlocker", "updates", "adcleanup", "content", "hardware" };
+        var windows = new[] { "rsc", "laps", "sysinfo", "client", "security", "bitlocker-key", "laps-password", "files", "registry", "events", "user", "app", "dp", "kiosk", "workflows", "action", "bitlocker", "updates", "adcleanup", "content", "hardware", "home" };
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ManifestText(), @"[ ;]App = '([a-z\-]+)'"))
             Assert.Contains(m.Groups[1].Value, windows);
     }

@@ -15,3 +15,9 @@ Get-ChildItem -Path $actionsDir -Recurse -Filter 'AZR-RightClickTools.xml' -Erro
     if (-not (Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue }
 }
 Write-Host "Removed $removed menu file(s) from $actionsDir."
+# The icon assembly belongs to this menu. A console that is open keeps the file locked; it is then left (harmless) and the uninstall still succeeds.
+$iconDll = Join-Path $ConsoleDir 'bin\AZRIcons.dll'
+if (Test-Path -LiteralPath $iconDll) {
+    try { Remove-Item -LiteralPath $iconDll -Force; Write-Host "Removed $iconDll." }
+    catch { Write-Host "Could not remove $iconDll (the console is open?): $($_.Exception.Message)" }
+}
