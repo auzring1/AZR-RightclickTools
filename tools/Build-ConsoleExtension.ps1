@@ -19,6 +19,9 @@ param(
     [string]$AppPath,
     # Extra node folders that get the same menu as the Collection node (found by the installer, see Select-AZRCollectionNodeFolder).
     [string[]]$ExtraCollectionGuids = @(),
+    # File name of the icon assembly the setup put in the console's bin folder (see tools\New-AZRIconAssembly.ps1). When set, the menu, its
+    # groups and actions that name an Icon get an <ImagesDescription> pointing at it. Without it the menu has no icons.
+    [string]$IconAssembly,
     [Parameter(Mandatory)][string]$OutputPath,
     [string]$ManifestPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Actions.psd1' }),
     [string]$NodesPath = $(if ($PSScriptRoot) { Join-Path $PSScriptRoot '..\src\Nodes.psd1' })
@@ -32,12 +35,31 @@ $ValidConfirm  = 'Auto', 'None'
 
 function ConvertTo-AZRXmlText([string]$Text) { [System.Security.SecurityElement]::Escape($Text) }
 
+# The icon resources are embedded in the assembly under this name (New-AZRIconAssembly.ps1 uses the same one).
+$IconResourceType = 'AZRIcons.Resources.resources'
+
+function Get-AZRIconXml([string]$Indent, [string]$Name, [string]$Assembly) {
+    if (-not $Assembly -or -not $Name) { return @() }
+    @(
+        "$Indent<ImagesDescription>",
+        "$Indent  <ResourceAssembly>",
+        "$Indent    <Assembly>$(ConvertTo-AZRXmlText $Assembly)</Assembly>",
+        "$Indent    <Type>$IconResourceType</Type>",
+        "$Indent  </ResourceAssembly>",
+        "$Indent  <ImageResourceName>$(ConvertTo-AZRXmlText $Name)</ImageResourceName>",
+        "$Indent</ImagesDescription>"
+    )
+}
+
 function Test-AZRManifestDefinition {
     param($Manifest, $Nodes)
     $errors = New-Object System.Collections.Generic.List[string]
     if ($Manifest.SchemaVersion -ne 2) { $errors.Add('Manifest SchemaVersion must be 2.') }
     $seen = @{}
+    $iconPattern = '^[A-Za-z][A-Za-z0-9]{1,40}$'
+    if ($Manifest.MenuIcon -and $Manifest.MenuIcon -notmatch $iconPattern) { $errors.Add("MenuIcon '$($Manifest.MenuIcon)' is not a plain identifier.") }
     foreach ($group in $Manifest.Groups) {
+        if ($group.Icon -and $group.Icon -notmatch $iconPattern) { $errors.Add("Group '$($group.Name)' has an invalid Icon '$($group.Icon)'.") }
         foreach ($a in $group.Actions) {
             $id = [string]$a.Id
             if ($id -notmatch '^[A-Za-z][A-Za-z0-9]{1,48}$') { $errors.Add("Action id '$id' is not a plain identifier.") }
@@ -58,7 +80,7 @@ function Test-AZRManifestDefinition {
             if ($confirm -notin $ValidConfirm) { $errors.Add("[$id] invalid Confirm '$confirm'.") }
             if ($confirm -eq 'None' -and $risk -in 'Destructive', 'Secret') { $errors.Add("[$id] Confirm=None is not allowed for $risk actions.") }
             if ($risk -eq 'Secret' -and ($a.Targets -contains 'Collection')) { $errors.Add("[$id] Secret actions must be single-device only.") }
-            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows', 'action', 'bitlocker', 'updates', 'adcleanup', 'content', 'hardware') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
+            if ($a.App -and $a.App -notin 'rsc', 'laps', 'sysinfo', 'client', 'security', 'bitlocker-key', 'laps-password', 'files', 'registry', 'events', 'user', 'app', 'dp', 'kiosk', 'workflows', 'action', 'bitlocker', 'updates', 'adcleanup', 'content', 'hardware', 'home') { $errors.Add("[$id] unknown App page '$($a.App)'.") }
             # An App action on a node without an AppArgs template (for example a collection) keeps the PowerShell handler there;
             # an AppOnly action has no PowerShell handler, so every one of its targets needs the template.
             if ($a.App -and $a.AppOnly) {
@@ -72,6 +94,7 @@ function Test-AZRManifestDefinition {
             if ($a.App -eq 'action' -and -not $a.AppAction) { $errors.Add("[$id] App = 'action' needs an AppAction.") }
             if ($a.BulkAction -and $a.BulkAction -notmatch '^[A-Za-z]{3,40}$') { $errors.Add("[$id] invalid BulkAction '$($a.BulkAction)'.") }
             if ($a.BulkAction -and $a.Targets -notcontains 'Collection') { $errors.Add("[$id] BulkAction needs the Collection target.") }
+            if ($a.Icon -and $a.Icon -notmatch $iconPattern) { $errors.Add("[$id] invalid Icon '$($a.Icon)'.") }
             if ($a.AppOnly -and -not $a.App) { $errors.Add("[$id] AppOnly needs an App page.") }
         }
     }
@@ -96,17 +119,19 @@ function Test-AZRManifestDefinition {
 }
 
 function New-AZRActionXml {
-    param($Manifest, [string]$Target, $Node, [string]$Launcher, [string]$App)
+    param($Manifest, [string]$Target, $Node, [string]$Launcher, [string]$App, [string]$Icons)
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine('<?xml version="1.0" encoding="utf-8"?>')
     [void]$sb.AppendLine('<ActionDescription Class="Group" DisplayName="' + (ConvertTo-AZRXmlText $Manifest.Menu) + '" MnemonicDisplayName="' + (ConvertTo-AZRXmlText $Manifest.Menu) + '" Description="Free right-click tools">')
     [void]$sb.AppendLine('  <ShowOn><string>ContextMenu</string></ShowOn>')
+    foreach ($line in (Get-AZRIconXml '  ' $Manifest.MenuIcon $Icons)) { [void]$sb.AppendLine($line) }
     [void]$sb.AppendLine('  <ActionGroups>')
     foreach ($group in $Manifest.Groups) {
         $actions = @($group.Actions | Where-Object { $_.Targets -contains $Target -and (-not $_.AppOnly -or $App) })   # AppOnly: no PowerShell fallback
         if (-not $actions) { continue }
         [void]$sb.AppendLine('    <ActionDescription Class="Group" DisplayName="' + (ConvertTo-AZRXmlText $group.Name) + '" MnemonicDisplayName="' + (ConvertTo-AZRXmlText $group.Name) + '" Description="">')
         [void]$sb.AppendLine('      <ShowOn><string>ContextMenu</string></ShowOn>')
+        foreach ($line in (Get-AZRIconXml '      ' $group.Icon $Icons)) { [void]$sb.AppendLine($line) }
         [void]$sb.AppendLine('      <ActionGroups>')
         foreach ($a in $actions) {
             # -STA: WPF windows (results, system information, secrets) need a single-threaded apartment.
@@ -126,6 +151,7 @@ function New-AZRActionXml {
             $name = ConvertTo-AZRXmlText $a.Name
             [void]$sb.AppendLine('        <ActionDescription Class="Executable" DisplayName="' + $name + '" MnemonicDisplayName="' + $name + '" Description="' + (ConvertTo-AZRXmlText $a.Description) + '">')
             [void]$sb.AppendLine('          <ShowOn><string>ContextMenu</string></ShowOn>')
+            foreach ($line in (Get-AZRIconXml '          ' $a.Icon $Icons)) { [void]$sb.AppendLine($line) }
             [void]$sb.AppendLine('          <Executable>')
             [void]$sb.AppendLine('            <FilePath>' + (ConvertTo-AZRXmlText $file) + '</FilePath>')
             [void]$sb.AppendLine('            <Parameters>' + (ConvertTo-AZRXmlText $params) + '</Parameters>')
@@ -150,7 +176,7 @@ foreach ($target in $nodes.Keys) {
     if (-not $node.Guid) { continue }
     $hasActions = @($manifest.Groups.Actions | Where-Object { $_.Targets -contains $target -and (-not $_.AppOnly -or $AppPath) }).Count -gt 0
     if (-not $hasActions) { continue }
-    $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath -App $AppPath
+    $xml = New-AZRActionXml -Manifest $manifest -Target $target -Node $node -Launcher $LauncherPath -App $AppPath -Icons $IconAssembly
     [void][xml]$xml   # throws if not well-formed
     # One folder per console view of the node: the main GUID plus any AlsoGuids.
     $extra = if ($target -eq 'Collection') { @($ExtraCollectionGuids | Where-Object { $_ -match '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' }) } else { @() }

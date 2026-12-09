@@ -9,14 +9,18 @@
 #   App         optional: page of the C# desktop app (AZR.exe) that replaces the PowerShell window when the app is installed.
 #               'action' runs a client cycle without a window and needs AppAction (an id in dotnet\src\AZR.Core\QuickActions.cs).
 #   AppSection  optional: the page of the AZR.exe window to open (for example Cache), passed as --section
+#   Icon        optional on a group or an action, and MenuIcon on the manifest: the name of a PNG in branding\icons (without .png). The menu shows it when the
+#               setup could build the icon assembly (installer\Register-AZRMenu.ps1); without it the menu simply has no icons.
 #   BulkAction  optional: the quick action (an id in QuickActions.cs) that runs on every member when the menu is on a collection, for
 #               actions whose device version is a window (App = 'sysinfo'). Collections only ever open App = 'action' items.
 @{
     SchemaVersion = 2
     Menu = 'AZR Tools'
+    MenuIcon = 'Azr'
     Groups = @(
         @{
             Name = 'Client Actions'
+            Icon = 'ClientActions'
             Actions = @(
                 @{ Id = 'MachinePolicyRetrieval';    Name = 'Machine Policy Retrieval && Evaluation'; Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; App = 'action'; AppAction = 'MachinePolicyRetrieval'; Description = 'Triggers machine policy retrieval and evaluation.' }
                 @{ Id = 'UserPolicyRetrieval';       Name = 'User Policy Retrieval';       Targets = 'Device', 'Collection'; Risk = 'Change'; Confirm = 'None'; App = 'action'; AppAction = 'UserPolicyRetrieval'; Description = 'Triggers user policy retrieval.' }
@@ -36,6 +40,7 @@
         }
         @{
             Name = 'Client Tools'
+            Icon = 'ClientTools'
             Actions = @(
                 @{ Id = 'RemoteSoftwareCenter'; Name = 'Remote Software Center'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:RemoteSoftwareCenter'; App = 'rsc'; Description = 'Software Center of the device: applications, software updates, packages and task sequences, and compliance baselines, with install and uninstall.' }
                 @{ Id = 'ClientInformation'; Name = 'Client Information'; Targets = 'Device'; Risk = 'Read'; Ui = 'Window:ClientInformation'; App = 'client'; Description = 'Client version, site and management point, last inventory cycles, all client actions, cache contents and components.' }
@@ -58,6 +63,7 @@
         }
         @{
             Name = 'Console Tools'
+            Icon = 'ConsoleTools'
             Actions = @(
                 @{ Id = 'WakeOnLan';       Name = 'Wake-on-LAN';              Targets = 'Device', 'Collection'; Risk = 'Change'; Requires = 'SmsProvider'; App = 'action'; AppAction = 'WakeOnLan'; Description = 'Sends a magic packet using the MAC address stored in ConfigMgr.' }
                 @{ Id = 'Restart';         Name = 'Restart (60 s warning)';   Targets = 'Device', 'Collection'; Risk = 'Destructive'; App = 'action'; AppAction = 'Restart'; Description = 'Restarts the computer after a 60 second warning.' }
@@ -77,6 +83,7 @@
         }
         @{
             Name = 'Dashboards'
+            Icon = 'Dashboards'
             Actions = @(
                 @{ Id = 'DashboardLaps';        Name = 'LAPS Dashboard';                 Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Window:Dashboard'; App = 'laps'; AppOnly = $true; Description = 'Which computers have a LAPS password in AD, which flavor, and whether the expiry is within policy.' }
                 @{ Id = 'DashboardBitLocker';   Name = 'BitLocker Compliance Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'bitlocker'; AppOnly = $true; Description = 'ConfigMgr BitLocker inventory compared with recovery keys in AD, for every device.' }
@@ -84,10 +91,12 @@
                 @{ Id = 'DashboardAdCleanup';   Name = 'Active Directory Cleanup Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD', 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'adcleanup'; AppOnly = $true; Description = 'Devices only in ConfigMgr, only in AD, or in both, with stale and misplaced objects.' }
                 @{ Id = 'DashboardContent';     Name = 'Content Distribution Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'content'; AppOnly = $true; Description = 'Distribution point health, failed and in-progress content, with redistribute.' }
                 @{ Id = 'DashboardHardware';    Name = 'Hardware and Firmware Audit';    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'hardware'; AppOnly = $true; Description = 'Devices by manufacturer, model, chassis, BIOS, Secure Boot, UEFI and TPM.' }
+                @{ Id = 'AzrHome';              Name = 'AZR Tools Home and Settings';    Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Window:Dashboard'; App = 'home'; AppOnly = $true; Icon = 'Azr'; Description = 'The AZR Tools welcome page: install information, site settings, and the dashboards.' }
             )
         }
         @{
             Name = 'Security Tools'
+            Icon = 'SecurityTools'
             Actions = @(
                 @{ Id = 'BitLockerDetail';      Name = 'BitLocker Details';              Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'security'; AppSection = 'BitLocker'; Description = 'Volumes, protection state, encryption method and protector types.' }
                 @{ Id = 'BitLockerRecoveryKey'; Name = 'BitLocker Recovery Key...';      Targets = 'Device'; Risk = 'Secret'; Requires = 'AD', 'Graph'; Ui = 'Window:Secret'; App = 'bitlocker-key'; Description = 'Looks up recovery keys in Active Directory and Entra ID. Asks for a reason and is audited.' }
@@ -101,6 +110,7 @@
         }
         @{
             Name = 'Remote Tools'
+            Icon = 'RemoteTools'
             Actions = @(
                 @{ Id = 'Services';           Name = 'View Services';           Targets = 'Device'; Risk = 'Read'; Ui = 'Grid'; App = 'sysinfo'; AppSection = 'Services'; Description = 'Lists services in a grid.' }
                 @{ Id = 'RemoteFileExplorer'; Name = 'Remote File Explorer';    Targets = 'Device'; Risk = 'Read'; Ui = 'Window:FileExplorer'; App = 'files'; Description = 'Browse the device through its admin shares: open, download, upload, rename and delete files, with the client logs one click away.' }
@@ -110,6 +120,7 @@
         }
         @{
             Name = 'User Tools'
+            Icon = 'UserTools'
             Actions = @(
                 @{ Id = 'UserInformation'; Name = 'User Information'; Targets = 'User'; Risk = 'Read'; Ui = 'Window:UserInformation'; App = 'user'; AppOnly = $true; Description = 'Account state from Active Directory, with unlock, enable, disable and expire password.' }
                 @{ Id = 'UserGroups';      Name = 'Group Memberships'; Targets = 'User'; Risk = 'Read'; Requires = 'AD'; Ui = 'Grid'; App = 'user'; AppSection = 'Groups'; AppOnly = $true; Description = 'Active Directory groups the user is a member of.' }
@@ -123,6 +134,7 @@
         }
         @{
             Name = 'Application Tools'
+            Icon = 'ApplicationTools'
             Actions = @(
                 @{ Id = 'ApplicationDeployments'; Name = 'Deployments'; Targets = 'Application'; Risk = 'Read'; Ui = 'Window:ApplicationDeployments'; App = 'app'; AppOnly = $true; Description = 'Where the application is deployed and how many devices installed it, are in progress, failed or are unknown.' }
                 @{ Id = 'ApplicationDistribution'; Name = 'Content Distribution'; Targets = 'Application'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'app'; AppSection = 'Distribution'; AppOnly = $true; Description = 'Which distribution points have the application content and in what state, with redistribute.' }
@@ -130,6 +142,7 @@
         }
         @{
             Name = 'Distribution Point Tools'
+            Icon = 'DistributionPointTools'
             Actions = @(
                 @{ Id = 'DistributionPointContent'; Name = 'Content on this Distribution Point'; Targets = 'DistributionPoint'; Risk = 'Read'; Ui = 'Window:DistributionPointContent'; App = 'dp'; AppOnly = $true; Description = 'All content on the distribution point with its state, failed items first, and a redistribute action.' }
                 @{ Id = 'DistributionPointFailed'; Name = 'Failed Content'; Targets = 'DistributionPoint'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Grid'; App = 'dp'; AppSection = 'Failed'; AppOnly = $true; Description = 'Only the content that failed or is retrying on this distribution point.' }
@@ -138,12 +151,14 @@
         }
         @{
             Name = 'Kiosk Tools'
+            Icon = 'KioskTools'
             Actions = @(
                 @{ Id = 'KioskManager'; Name = 'Kiosk Manager'; Targets = 'Device'; Risk = 'Change'; Ui = 'Window:KioskManager'; App = 'kiosk'; AppOnly = $true; Description = 'Unified Write Filter: turn it on or off, protect volumes, manage file and registry exclusions, restart the device.' }
             )
         }
         @{
             Name = 'Automation Tools'
+            Icon = 'AutomationTools'
             Actions = @(
                 @{ Id = 'Workflows'; Name = 'Workflows'; Targets = 'Device'; Risk = 'Change'; Ui = 'Window:Workflows'; App = 'workflows'; AppOnly = $true; Description = 'Build a list of steps, try it as a dry run and run it on this device or a list of devices. The device name is filled in.' }
             )

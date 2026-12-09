@@ -81,7 +81,7 @@ public sealed record LaunchOptions(AzrPage Page, string? Computer, string? SiteS
 
     public static AzrPage ParsePage(string value) => value.ToLowerInvariant() switch
     {
-        "home" => AzrPage.Home,
+        "home" or "welcome" => AzrPage.Home,
         "laps" => AzrPage.Laps,
         "rsc" or "remotesoftwarecenter" => AzrPage.RemoteSoftwareCenter,
         "sysinfo" or "systeminfo" => AzrPage.SystemInfo,

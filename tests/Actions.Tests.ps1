@@ -113,6 +113,28 @@ Describe 'Action manifest (schema v2)' {
         $col | Should -Match '--page action --collection[^<]*--action LocalAdmins'
         $col | Should -Not -Match 'Invoke-AZRLauncher'
     }
+    It 'gives the menu, its groups and actions icons only when an icon assembly is named, and every icon has a PNG' {
+        $plain = Join-Path $TestDrive 'noicons'
+        $icons = Join-Path $TestDrive 'icons'
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $plain
+        & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -IconAssembly 'AZRIcons.dll' -OutputPath $icons
+        $guid = 'ed9dee86-eadd-4ac8-82a1-7234a4646e62'
+        (Get-Content -Raw (Join-Path $plain "$guid\AZR-RightClickTools.xml")) | Should -Not -Match 'ImagesDescription'
+        $xml = [xml](Get-Content -Raw (Join-Path $icons "$guid\AZR-RightClickTools.xml"))
+        $xml.ActionDescription.ImagesDescription.ImageResourceName | Should -Be 'Azr'
+        $xml.ActionDescription.ImagesDescription.ResourceAssembly.Assembly | Should -Be 'AZRIcons.dll'
+        $xml.ActionDescription.ImagesDescription.ResourceAssembly.Type | Should -Be 'AZRIcons.Resources.resources'
+        $groups = @($xml.ActionDescription.ActionGroups.ActionDescription)
+        $groups.Count | Should -BeGreaterThan 3
+        foreach ($g in $groups) { $g.ImagesDescription.ImageResourceName | Should -Not -BeNullOrEmpty -Because "group $($g.DisplayName) has an icon" }
+        # An ImagesDescription comes right after ShowOn, before the groups or the Executable.
+        $names = @($xml.ActionDescription.ChildNodes | ForEach-Object { $_.Name })
+        $names | Should -Be @('ShowOn', 'ImagesDescription', 'ActionGroups')
+        $wanted = @($script:Manifest.MenuIcon) + @($script:Manifest.Groups | ForEach-Object { $_.Icon }) + @($script:AllActions | ForEach-Object { $_.Icon }) | Where-Object { $_ }
+        foreach ($name in $wanted) {
+            (Join-Path $script:Root "branding\icons\$name.png") | Should -Exist -Because "the manifest names the icon '$name'"
+        }
+    }
     It 'opens the dashboards from device and collection menus, and the user, app and DP menus have more than one item' {
         $out = Join-Path $TestDrive 'menus'
         & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out

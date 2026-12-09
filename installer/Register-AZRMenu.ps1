@@ -58,9 +58,28 @@ try {
     $collectionGuid = (Import-PowerShellDataFile -Path $nodesFile).Collection.Guid
     Write-Log ("Collection menu goes to: {0}{1}" -f $collectionGuid, $(if ($extra) { ' and ' + ($extra -join ', ') } else { ' (no other collection folders found in this console)' }))
 
+    # Menu icons: a small assembly in the console's bin folder that the menu XML refers to. When it cannot be built the menu is written without icons.
+    $iconAssembly = $null
+    $iconDll = Join-Path $ConsoleDir 'bin\AZRIcons.dll'
+    $iconDir = Join-Path $InstallDir 'icons'
+    try {
+        if (-not (Test-Path -LiteralPath (Join-Path $ConsoleDir 'bin'))) { throw "the console has no bin folder at $ConsoleDir" }
+        try { $count = & (Join-Path $tools 'New-AZRIconAssembly.ps1') -IconDir $iconDir -OutputPath $iconDll }
+        catch [System.IO.IOException] {
+            # The console is open and holds the old file: keep it, it still has the icons.
+            if (-not (Test-Path -LiteralPath $iconDll)) { throw }
+            $count = 'the existing'; Write-Log "The icon assembly is in use (the console is open?), so the existing one stays: $($_.Exception.Message)"
+        }
+        $iconAssembly = 'AZRIcons.dll'
+        Write-Log "Icons: $iconDll ($count icons)"
+    }
+    catch { Write-Log "Icons: none, the menu is written without them ($($_.Exception.Message))" }
+
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
-        & (Join-Path $tools 'Build-ConsoleExtension.ps1') -LauncherPath $launcher -AppPath $appExe -ExtraCollectionGuids $extra -OutputPath $tmp -ManifestPath $manifest -NodesPath $nodesFile
+        $build = @{ LauncherPath = $launcher; AppPath = $appExe; ExtraCollectionGuids = $extra; OutputPath = $tmp; ManifestPath = $manifest; NodesPath = $nodesFile }
+        if ($iconAssembly) { $build.IconAssembly = $iconAssembly }
+        & (Join-Path $tools 'Build-ConsoleExtension.ps1') @build
         Copy-Item -Path (Join-Path $tmp '*') -Destination $actionsDir -Recurse -Force
     }
     finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }

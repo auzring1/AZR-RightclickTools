@@ -12,7 +12,7 @@ $install = Join-Path $work 'Install'
 $console = Join-Path $work 'AdminConsole'
 $actions = Join-Path $console 'XmlStorage\Extensions\Actions'
 $otherCollection = '99999999-8888-7777-6666-555555555555'
-New-Item -ItemType Directory -Path (Join-Path $actions $otherCollection), (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $actions $otherCollection), (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'), (Join-Path $console 'bin') -Force | Out-Null
 # A folder of another extension that looks like a collection node, and one that does not; the first one must get the menu.
 Set-Content -LiteralPath (Join-Path $actions "$otherCollection\Other.xml") -Value '<A DisplayName="Other"><P>##SUB:CollectionID## ##SUB:Name##</P></A>'
 Set-Content -LiteralPath (Join-Path $actions 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\Other.xml') -Value '<A DisplayName="Other"><P>##SUB:ResourceID##</P></A>'
@@ -39,6 +39,16 @@ foreach ($guid in 'ed9dee86-eadd-4ac8-82a1-7234a4646e62', '3fd01cd1-9e01-461e-92
     Assert-That ($text -like "*$($install -replace '\\', '\')\App\AZR.exe*") "the menu for $guid does not point at the installed AZR.exe"
     Assert-That ($text -notmatch 'PowerShell\.exe') "the menu for $guid still starts PowerShell"
 }
+Assert-That ($log -match 'Icons: .*AZRIcons\.dll \(\d+ icons\)') 'the icon assembly was not built'
+$iconDll = Join-Path $console 'bin\AZRIcons.dll'
+Assert-That (Test-Path -LiteralPath $iconDll) 'AZRIcons.dll is not in the console bin folder'
+# The icons read back as bitmaps the way the console reads them, and the menu names them.
+$iconAsm = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($iconDll))
+$iconManager = New-Object System.Resources.ResourceManager('AZRIcons.Resources', $iconAsm)
+foreach ($name in 'Azr', 'ClientActions', 'SecurityTools') { Assert-That ($iconManager.GetObject($name) -is [System.Drawing.Bitmap]) "icon $name is not a bitmap in AZRIcons.dll" }
+$deviceMenu = Get-Content -LiteralPath (Join-Path $actions 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml') -Raw
+Assert-That ($deviceMenu -match '<ImageResourceName>Azr</ImageResourceName>' -and $deviceMenu -match '<ImageResourceName>ClientActions</ImageResourceName>') 'the menu does not name its icons'
+Assert-That ($deviceMenu -match '<Type>AZRIcons\.Resources\.resources</Type>') 'the menu does not name the icon resources'
 Assert-That (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'AZR Tools\AZR Tools.lnk')) 'the Start menu shortcut is missing'
 $uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B5C2E7A4-3D1F-4B6A-9E0C-7A1D2F4C8E55}_is1'
 Assert-That (Test-Path $uninstallKey) 'the uninstall entry for Apps & features is missing'
@@ -49,6 +59,12 @@ $p = Start-Process -FilePath (Join-Path $install 'App\AZR.exe') -ArgumentList @(
 Assert-That ($p.WaitForExit(60000)) 'the installed AZR.exe did not finish'
 Assert-That ($p.ExitCode -eq 0) "the installed AZR.exe exited with $($p.ExitCode)"
 
+# The console API report runs (a fake console has no view classes, so the report is short but must be written).
+$apiReport = Join-Path $work 'api.txt'
+$api = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$install\tools\Get-AZRConsoleApi.ps1`"", '-ConsoleDir', "`"$console`"", '-OutputPath', "`"$apiReport`"") -Wait -PassThru
+Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 exited with $($api.ExitCode)"
+Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match 'Loaded 0 console assemblies') 'the console API report was not written as expected'
+
 Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"") 'Upgrade over the same folder'
 
 $p = Start-Process -FilePath (Join-Path $install 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
@@ -57,5 +73,6 @@ Start-Sleep -Seconds 3
 Assert-That (-not (Get-ChildItem -Path $actions -Recurse -Filter 'AZR-RightClickTools.xml' -ErrorAction SilentlyContinue)) 'menu files are left in the console after uninstalling'
 Assert-That (Test-Path (Join-Path $actions "$otherCollection\Other.xml")) 'the uninstaller removed another extension''s file'
 Assert-That (-not (Test-Path (Join-Path $install 'App\AZR.exe'))) 'AZR.exe is left after uninstalling'
+Assert-That (-not (Test-Path -LiteralPath $iconDll)) 'AZRIcons.dll is left in the console after uninstalling'
 Assert-That (-not (Test-Path $uninstallKey)) 'the Apps & features entry is left after uninstalling'
 Write-Host 'Setup check passed: install, upgrade and uninstall.'

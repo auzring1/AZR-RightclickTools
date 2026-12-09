@@ -19,33 +19,83 @@
                    FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"/>
       </DockPanel>
     </Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="32,24,32,24">
-        <TextBlock Text="Dashboards" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
-        <TextBlock Text="Scan a data source, see compliance at a glance and act on the results." Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
-        <ItemsControl x:Name="Tiles">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Style="{StaticResource Card}" Width="320" Margin="0,0,16,16" Padding="20">
-                <StackPanel>
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                  </DockPanel>
-                  <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,16" MinHeight="54"/>
-                  <Button Content="{Binding ButtonText}" IsEnabled="{Binding Ready}" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="Tile_Click" Tag="{Binding}"/>
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="Right-click tools" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,14,0,4"/>
-        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" MaxWidth="900" HorizontalAlignment="Left"
-                   Text="In the Configuration Manager console, right-click a device or device collection and open AZR Tools: Client Actions, Client Tools (including Remote Software Center), Console Tools, Security Tools and Remote Tools."/>
-      </StackPanel>
-    </ScrollViewer>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="380"/>
+      </Grid.ColumnDefinitions>
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24,16,24">
+          <TextBlock Text="Welcome to AZR Tools" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+          <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,20"
+                     Text="In the Configuration Manager console, right-click a device, a device collection, a user, an application or a distribution point and open AZR Tools. The dashboards below open from here and from the AZR Tools menu on a device or collection."/>
+          <TextBlock Text="Getting started" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,4"/>
+          <TextBlock Text="Scan a data source, see compliance at a glance and act on the results." Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
+          <ItemsControl x:Name="Tiles">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource Card}" Width="290" Margin="0,0,16,16" Padding="20">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,16" MinHeight="54"/>
+                    <Button Content="{Binding ButtonText}" IsEnabled="{Binding Ready}" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="Tile_Click" Tag="{Binding}"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Right-click tools" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,14,0,4"/>
+          <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" MaxWidth="760" HorizontalAlignment="Left"
+                     Text="Client Actions, Client Tools (including Remote Software Center), Console Tools, Dashboards, Security Tools and Remote Tools on devices; User, Application and Distribution Point tools on those objects; and Automation and Kiosk tools for workflows and kiosk devices."/>
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,24,32,24">
+          <TextBlock Text="Installation information" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,10"/>
+          <Border Style="{StaticResource Card}" Padding="16,12">
+            <ItemsControl x:Name="InstallRows">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,4,0,8">
+                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+                    <TextBlock Text="{Binding Value}" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,22,0,10"/>
+          <Border Style="{StaticResource Card}" Padding="16,12">
+            <StackPanel>
+              <TextBlock Text="ConfigMgr site server (the computer that runs the SMS Provider)" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+              <TextBox x:Name="ServerBox" Margin="0,4,0,10" Padding="6,4"/>
+              <TextBlock Text="Site code (optional, found from the site server when empty)" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+              <TextBox x:Name="CodeBox" Margin="0,4,0,10" Padding="6,4" MaxLength="3"/>
+              <TextBlock Text="Theme" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+              <ComboBox x:Name="ThemeBox" Margin="0,4,0,12" Padding="6,4"/>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="SaveButton" Content="Save" Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+                <Button x:Name="TestButton" Content="Test connection" Margin="8,0,0,0" Click="Test_Click" Padding="12,6"/>
+              </StackPanel>
+              <TextBlock x:Name="SettingsStatus" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="How can we help?" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,22,0,10"/>
+          <Border Style="{StaticResource Card}" Padding="16,12">
+            <StackPanel>
+              <TextBlock Margin="0,2,0,6"><Hyperlink Click="Link_Click" Tag="https://github.com/auzring1/AZR-RightclickTools#readme">Documentation</Hyperlink></TextBlock>
+              <TextBlock Margin="0,2,0,6"><Hyperlink Click="Link_Click" Tag="https://github.com/auzring1/AZR-RightclickTools/blob/main/docs/LAB-TESTS.md">Lab test guide</Hyperlink></TextBlock>
+              <TextBlock Margin="0,2,0,2"><Hyperlink Click="Link_Click" Tag="https://github.com/auzring1/AZR-RightclickTools/issues">Report a problem</Hyperlink></TextBlock>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
   </DockPanel>
 </Window>
