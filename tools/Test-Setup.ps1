@@ -22,7 +22,7 @@ function Invoke-Setup([string[]]$Arguments, [string]$What) {
     Assert-That ($p.ExitCode -eq 0) "$What exited with $($p.ExitCode)"
 }
 
-Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", "/LOG=`"$work\setup.log`"") 'Install'
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="consolenode"', "/LOG=`"$work\setup.log`"") 'Install'
 
 foreach ($f in 'App\AZR.exe', 'Module\AZR.RightClickTools\AZR.RightClickTools.psd1', 'Launcher\Invoke-AZRLauncher.ps1', 'Actions.psd1', 'Nodes.psd1', 'tools\Build-ConsoleExtension.ps1', 'installer\Register-AZRMenu.ps1', 'unins000.exe') {
     Assert-That (Test-Path -LiteralPath (Join-Path $install $f)) "$f was not installed"
@@ -62,6 +62,27 @@ Assert-That ($LASTEXITCODE -eq 0 -and ($iconCheck | Where-Object { $_ -like 'OK:
 $deviceMenu = Get-Content -LiteralPath (Join-Path $actions 'ed9dee86-eadd-4ac8-82a1-7234a4646e62\AZR-RightClickTools.xml') -Raw
 Assert-That ($deviceMenu -match '<ImageResourceName>Azr</ImageResourceName>' -and $deviceMenu -match '<ImageResourceName>ClientActions</ImageResourceName>') 'the menu does not name its icons'
 Assert-That ($deviceMenu -match '<Type>AZRIcons\.Resources\.resources</Type>') 'the menu does not name the icon resources'
+# The experimental console node (selected above): its XML sits under the Assets and Compliance overview node, and the welcome control it names builds.
+$nodeFile = Join-Path $console 'XmlStorage\Extensions\Nodes\f10d0965-4b26-4e37-aab5-5400fbbc8eaa\AZR Tools Node.xml'
+$nodeDll = Join-Path $console 'bin\AZRNode.dll'
+Assert-That ($log -match 'Console node: added') 'the console node was not added'
+Assert-That ((Test-Path -LiteralPath $nodeFile) -and (Test-Path -LiteralPath $nodeDll)) 'the console node files are missing'
+$nodeXml = [xml](Get-Content -LiteralPath $nodeFile -Raw)
+Assert-That ($nodeXml.RootNodeDescription.ViewAssemblyDescriptions.ViewAssemblyDescription.Assembly -eq 'AdminUI.HomePageView.dll') 'the node does not use the console home page view'
+Assert-That ($nodeXml.OuterXml -match 'AZR\.ConsoleNode\.WelcomeTile') 'the node does not name the welcome control'
+$buildTile = Join-Path $work 'build-tile.ps1'
+Set-Content -LiteralPath $buildTile -Encoding ASCII -Value @'
+param([string]$Dll)
+Add-Type -AssemblyName PresentationFramework
+$asm = [System.Reflection.Assembly]::LoadFrom($Dll)
+$tile = [Activator]::CreateInstance($asm.GetType('AZR.ConsoleNode.WelcomeTile', $true))
+$tile.Measure((New-Object System.Windows.Size(1000, 700)))
+Write-Output ("OK:{0} {1}" -f $tile.GetType().BaseType.Name, [math]::Round($tile.DesiredSize.Height))
+'@
+$tileCheck = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File $buildTile -Dll $nodeDll
+Write-Host ($tileCheck -join "`n")
+Assert-That ($LASTEXITCODE -eq 0 -and ($tileCheck | Where-Object { $_ -like 'OK:UserControl *' })) 'the welcome control could not be built'
+Assert-That (Test-Path (Join-Path $env:ProgramData 'AZR-RightClickTools\install.txt')) 'install.txt was not written'
 Assert-That (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'AZR Tools\AZR Tools.lnk')) 'the Start menu shortcut is missing'
 $uninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B5C2E7A4-3D1F-4B6A-9E0C-7A1D2F4C8E55}_is1'
 Assert-That (Test-Path $uninstallKey) 'the uninstall entry for Apps & features is missing'
@@ -84,7 +105,12 @@ Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 given bin\i386 exited w
 Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match [regex]::Escape("Console folder: $console")) 'the console API report did not resolve bin\i386 to the console folder'
 Remove-Item -LiteralPath (Join-Path $console 'bin\i386') -Force
 
-Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"") 'Upgrade over the same folder'
+# Upgrading with the node task off takes the node out again, and switching it back on puts it back (so the uninstall below has something to remove).
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="!consolenode"') 'Upgrade over the same folder'
+Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the console node is still there after an upgrade without it'
+Assert-That (Test-Path -LiteralPath $iconDll) 'the icon assembly went missing in the upgrade'
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="consolenode"') 'Upgrade with the node'
+Assert-That ((Test-Path -LiteralPath $nodeFile) -and (Test-Path -LiteralPath $nodeDll)) 'the console node was not added again'
 
 $p = Start-Process -FilePath (Join-Path $install 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
 Assert-That ($p.ExitCode -eq 0) "Uninstall exited with $($p.ExitCode)"
@@ -93,5 +119,6 @@ Assert-That (-not (Get-ChildItem -Path $actions -Recurse -Filter 'AZR-RightClick
 Assert-That (Test-Path (Join-Path $actions "$otherCollection\Other.xml")) 'the uninstaller removed another extension''s file'
 Assert-That (-not (Test-Path (Join-Path $install 'App\AZR.exe'))) 'AZR.exe is left after uninstalling'
 Assert-That (-not (Test-Path -LiteralPath $iconDll)) 'AZRIcons.dll is left in the console after uninstalling'
+Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the console node is left after uninstalling'
 Assert-That (-not (Test-Path $uninstallKey)) 'the Apps & features entry is left after uninstalling'
 Write-Host 'Setup check passed: install, upgrade and uninstall.'
