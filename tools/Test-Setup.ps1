@@ -41,8 +41,10 @@ namespace Microsoft.ConfigurationManagement.AdminConsole.Views.Common {
     }
 }
 '@
-$wpfDir = Join-Path ([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
-$fake = & (Join-Path ([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe') /nologo /target:library "/out:$console\bin\AdminUI.ViewCommon.dll" /reference:System.dll "/reference:$wpfDir\PresentationFramework.dll" "/reference:$wpfDir\PresentationCore.dll" "/reference:$wpfDir\WindowsBase.dll" /reference:System.Xaml.dll $fakeSource 2>&1
+# This script runs in PowerShell 7, so the .NET Framework compiler is found by path, as the setup's Windows PowerShell finds it.
+$frameworkDir = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319'
+$wpfDir = Join-Path $frameworkDir 'WPF'
+$fake = & (Join-Path $frameworkDir 'csc.exe') /nologo /target:library "/out:$console\bin\AdminUI.ViewCommon.dll" /reference:System.dll "/reference:$wpfDir\PresentationFramework.dll" "/reference:$wpfDir\PresentationCore.dll" "/reference:$wpfDir\WindowsBase.dll" /reference:System.Xaml.dll $fakeSource 2>&1
 Assert-That (Test-Path -LiteralPath "$console\bin\AdminUI.ViewCommon.dll") "the stand-in for the console's view assembly could not be built: $fake"
 Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", "/LOG=`"$work\setup.log`"") 'Install'
 Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the old console node was not removed by the install'
