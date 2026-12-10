@@ -55,14 +55,18 @@ $binFolders = @($bin) + @(Join-Path $bin 'i386' | Where-Object { Test-Path -Lite
 $out = New-Object System.Collections.Generic.List[string]
 function Add-Line([string]$Text = '') { $out.Add($Text) }
 
-# Let the console's assemblies find each other in its bin folder.
+# Let the console's assemblies find each other: an index of every dll under the console folder (bin first), looked up by assembly name.
+$dllIndex = @{}
+foreach ($folder in (@($binFolders) + @(Get-ChildItem -LiteralPath $ConsoleDir -Directory -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }))) {
+    foreach ($f in Get-ChildItem -LiteralPath $folder -Filter '*.dll' -File -ErrorAction SilentlyContinue) {
+        $key = [System.IO.Path]::GetFileNameWithoutExtension($f.Name).ToLowerInvariant()
+        if (-not $dllIndex.ContainsKey($key)) { $dllIndex[$key] = $f.FullName }
+    }
+}
 $resolver = [System.ResolveEventHandler] {
     param($sender, $e)
-    $name = (New-Object System.Reflection.AssemblyName($e.Name)).Name
-    foreach ($folder in $binFolders) {
-        $candidate = Join-Path $folder "$name.dll"
-        if (Test-Path -LiteralPath $candidate) { return [System.Reflection.Assembly]::LoadFrom($candidate) }
-    }
+    $name = (New-Object System.Reflection.AssemblyName($e.Name)).Name.ToLowerInvariant()
+    if ($dllIndex.ContainsKey($name)) { return [System.Reflection.Assembly]::LoadFrom($dllIndex[$name]) }
     $null
 }
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
@@ -101,12 +105,11 @@ foreach ($asm in $assemblies) {
     }
 }
 
-Add-Line '=== Key view types ==='
-foreach ($t in ($found | Sort-Object FullName)) {
+function Write-TypeReport($t) {
     Add-Line
     $kind = if ($t.IsInterface) { 'interface' } elseif ($t.IsAbstract) { 'abstract class' } else { 'class' }
     Add-Line "$kind $($t.FullName)    [assembly: $($t.Assembly.GetName().Name), $($t.Assembly.GetName().Version)]"
-    try { if ($t.BaseType) { Add-Line "  base: $($t.BaseType.FullName)" } } catch { Add-Line '  base: (not loadable)' }
+    try { if ($t.BaseType) { Add-Line "  base: $($t.BaseType.FullName)" } } catch { Add-Line "  base: (not loadable: $($_.Exception.Message))" }
     try { $i = @($t.GetInterfaces() | ForEach-Object { $_.FullName }); if ($i) { Add-Line "  implements: $($i -join ', ')" } } catch { }
     try {
         foreach ($c in $t.GetConstructors($flags)) { if ($c.IsPublic -or $c.IsFamily) { Add-Line "  ctor($(($c.GetParameters() | ForEach-Object { $_.ParameterType.Name + ' ' + $_.Name }) -join ', '))" } }
@@ -118,13 +121,16 @@ foreach ($t in ($found | Sort-Object FullName)) {
                 $mods = (@($(if ($m.IsAbstract) { 'abstract' }), $(if ($m.IsVirtual -and -not $m.IsAbstract) { 'virtual' }), $(if ($m.IsFamily) { 'protected' } else { 'public' }), $(if ($m.IsStatic) { 'static' })) | Where-Object { $_ }) -join ' '
                 Add-Line "  $mods $($m.ReturnType.Name) $($m.Name)($(($m.GetParameters() | ForEach-Object { $_.ParameterType.Name + ' ' + $_.Name }) -join ', '))"
             }
-            elseif ($m -is [System.Reflection.PropertyInfo]) { Add-Line "  property $($m.PropertyType.Name) $($m.Name) { $(if ($m.CanRead) { 'get; ' })$(if ($m.CanWrite) { 'set; ' })}" }
+            elseif ($m -is [System.Reflection.PropertyInfo]) { Add-Line "  property $($m.PropertyType.FullName) $($m.Name) { $(if ($m.CanRead) { 'get; ' })$(if ($m.CanWrite) { 'set; ' })}" }
             elseif ($m -is [System.Reflection.EventInfo]) { Add-Line "  event $($m.EventHandlerType.Name) $($m.Name)" }
             elseif ($m -is [System.Reflection.FieldInfo] -and ($m.IsPublic -or $m.IsFamily)) { Add-Line "  field $($m.FieldType.Name) $($m.Name)" }
         }
     }
     catch { Add-Line "  (members not readable: $($_.Exception.Message))" }
 }
+
+Add-Line '=== Key view types ==='
+foreach ($t in ($found | Sort-Object FullName)) { Write-TypeReport $t }
 
 Add-Line
 Add-Line '=== Console classes that derive from OverviewControllerBase (the console''s own overview nodes) ==='
@@ -150,10 +156,80 @@ if (Test-Path -LiteralPath $nodeXml) {
 }
 if ($seen -eq 0) { Add-Line '(none found)' }
 
+# The first report missed classes whose base type could not be loaded (they are null in GetTypes). Show why, for the assemblies that matter.
 Add-Line
-Add-Line '=== Our own node folder, if any ==='
+Add-Line '=== Types that could not be loaded (and why) ==='
+$problems = 0
+foreach ($asm in $assemblies) {
+    if ($asm.GetName().Name -notmatch 'HomePageView|ViewCommon|ConsoleView|WpfViews|ConsoleFramework|DetailPanel') { continue }
+    try { [void]$asm.GetTypes() }
+    catch [System.Reflection.ReflectionTypeLoadException] {
+        $problems++
+        Add-Line "$($asm.GetName().Name): $(@($_.Exception.Types | Where-Object { -not $_ }).Count) type(s) not loadable"
+        foreach ($m in @($_.Exception.LoaderExceptions | ForEach-Object { $_.Message } | Select-Object -Unique | Select-Object -First 4)) { Add-Line "    $m" }
+    }
+    catch { $problems++; Add-Line "$($asm.GetName().Name): $($_.Exception.Message)" }
+}
+if (-not $problems) { Add-Line '(none)' }
+
+# The classes the console's own nodes use for their view, with every ancestor up to System.Object.
+Add-Line
+Add-Line '=== View description classes and their ancestors ==='
+$viewPattern = 'HomePageView\.(ViewDescription|WebDashboard\w*|HomePageViewController|NamespaceViewController)$|\.(IConsoleView\w*|ConsoleViewDescription\w*|ViewDescriptionBase|ViewDescription)$'
+$shown = @{}
+foreach ($asm in $assemblies) {
+    foreach ($t in (Get-LoadableTypes $asm)) {
+        if ($t.FullName -notmatch $viewPattern -or $t.FullName -match '^System\.') { continue }
+        $chain = @(); $cur = $t
+        while ($cur -and $cur.FullName -notmatch '^System\.(Object|Windows|ComponentModel)') { $chain += $cur; try { $cur = $cur.BaseType } catch { $cur = $null } }
+        foreach ($c in $chain) { if (-not $shown.ContainsKey($c.FullName)) { $shown[$c.FullName] = $true; Write-TypeReport $c } }
+    }
+}
+if ($shown.Count -eq 0) { Add-Line '(none loadable)' }
+
+# How the console's own nodes configure those views, in full (these are Microsoft's files).
+Add-Line
+Add-Line '=== View configuration in the console''s own node XML (distinct, first 8) ==='
+$seenViews = @{}
+$sampleCount = 0
+if (Test-Path -LiteralPath $nodeXml) {
+    foreach ($f in Get-ChildItem -LiteralPath $nodeXml -Recurse -Filter '*.xml' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\Extensions\\' }) {
+        if ($sampleCount -ge 8) { break }
+        try { $xml = [xml](Get-Content -LiteralPath $f.FullName -Raw) } catch { continue }
+        foreach ($v in $xml.SelectNodes('//ViewAssemblyDescription')) {
+            if ($sampleCount -ge 8) { break }
+            if ($v.Type -notmatch 'HomePageView|WebDashboard|Overview') { continue }
+            $text = $v.OuterXml
+            if ($seenViews.ContainsKey($text)) { continue }
+            $seenViews[$text] = $true; $sampleCount++
+            $parent = $v.ParentNode; while ($parent -and $parent.Name -ne 'RootNodeDescription' -and $parent.Name -ne 'NodeDescription') { $parent = $parent.ParentNode }
+            Add-Line "-- $($f.Name)  (node: $(if ($parent) { ($parent.Attributes | ForEach-Object { $_.Name + '=' + $_.Value }) -join ' ' } else { '?' }))"
+            Add-Line $(if ($text.Length -gt 3000) { $text.Substring(0, 3000) + ' ...(cut)' } else { $text })
+        }
+    }
+}
+if ($sampleCount -eq 0) { Add-Line '(none found)' }
+
+# Extension nodes already installed (for example other tools' nodes): only the shape of the XML, with the names of attributes and the node and view class names.
+Add-Line
+Add-Line '=== Installed extension nodes: file list and outline of the XML ==='
 $ours = Join-Path $ConsoleDir 'XmlStorage\Extensions\Nodes'
-Add-Line $(if (Test-Path -LiteralPath $ours) { (Get-ChildItem -LiteralPath $ours -Recurse -File | ForEach-Object { $_.FullName.Substring($ConsoleDir.Length) }) -join "`n" } else { '(no extension nodes installed)' })
+$script:outlineLines = 0
+function Add-Outline($el, [int]$depth) {
+    if ($script:outlineLines -ge 400) { return }
+    $script:outlineLines++
+    $attrs = @($el.Attributes | ForEach-Object { if ($_.Name -in 'NamespaceGuid', 'Id', 'Class', 'Type', 'Assembly') { $_.Name + '=' + $_.Value } else { $_.Name } }) -join ' '
+    $value = if ($el.Name -in 'Assembly', 'Type', 'ImageResourceName', 'NamespaceGuid') { ' = ' + $el.InnerText.Trim() } else { '' }
+    Add-Line ((' ' * ($depth * 2)) + $el.Name + $(if ($attrs) { " [$attrs]" }) + $value)
+    foreach ($child in @($el.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] })) { Add-Outline $child ($depth + 1) }
+}
+if (Test-Path -LiteralPath $ours) {
+    foreach ($f in Get-ChildItem -LiteralPath $ours -Recurse -File) {
+        Add-Line "-- $($f.FullName.Substring($ConsoleDir.Length))"
+        if ($f.Extension -eq '.xml') { try { Add-Outline ([xml](Get-Content -LiteralPath $f.FullName -Raw)).DocumentElement 1 } catch { Add-Line "   (not readable as XML: $($_.Exception.Message))" } }
+    }
+}
+else { Add-Line '(no extension nodes installed)' }
 
 [System.IO.File]::WriteAllLines($OutputPath, $out, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Report written to $OutputPath ($($out.Count) lines). Send that file back."
