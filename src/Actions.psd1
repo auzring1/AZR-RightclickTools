@@ -82,19 +82,6 @@
             )
         }
         @{
-            Name = 'Dashboards'
-            Icon = 'Dashboards'
-            Actions = @(
-                @{ Id = 'DashboardLaps'; Icon = 'Key';        Name = 'LAPS Dashboard';                 Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD'; Ui = 'Window:Dashboard'; App = 'laps'; AppOnly = $true; Description = 'Which computers have a LAPS password in AD, which flavor, and whether the expiry is within policy.' }
-                @{ Id = 'DashboardBitLocker'; Icon = 'Lock';   Name = 'BitLocker Compliance Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'bitlocker'; AppOnly = $true; Description = 'ConfigMgr BitLocker inventory compared with recovery keys in AD, for every device.' }
-                @{ Id = 'DashboardUpdates'; Icon = 'Updates';     Name = 'Software Update Status Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'updates'; AppOnly = $true; Description = 'Update deployment compliance by deployment and by device, with a scan action.' }
-                @{ Id = 'DashboardAdCleanup'; Icon = 'Directory';   Name = 'Active Directory Cleanup Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'AD', 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'adcleanup'; AppOnly = $true; Description = 'Devices only in ConfigMgr, only in AD, or in both, with stale and misplaced objects.' }
-                @{ Id = 'DashboardContent'; Icon = 'Cache';     Name = 'Content Distribution Dashboard'; Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'content'; AppOnly = $true; Description = 'Distribution point health, failed and in-progress content, with redistribute.' }
-                @{ Id = 'DashboardHardware'; Icon = 'Chip';    Name = 'Hardware and Firmware Audit';    Targets = 'Device', 'Collection'; Risk = 'Read'; Requires = 'SmsProvider'; Ui = 'Window:Dashboard'; App = 'hardware'; AppOnly = $true; Description = 'Devices by manufacturer, model, chassis, BIOS, Secure Boot, UEFI and TPM.' }
-                @{ Id = 'AzrHome';              Name = 'AZR Tools Home and Settings';    Targets = 'Device', 'Collection'; Risk = 'Read'; Ui = 'Window:Dashboard'; App = 'home'; AppOnly = $true; Icon = 'Azr'; Description = 'The AZR Tools welcome page: install information, site settings, and the dashboards.' }
-            )
-        }
-        @{
             Name = 'Security Tools'
             Icon = 'SecurityTools'
             Actions = @(
