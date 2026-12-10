@@ -77,6 +77,12 @@ $apiReport = Join-Path $work 'api.txt'
 $api = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$install\tools\Get-AZRConsoleApi.ps1`"", '-ConsoleDir', "`"$console`"", '-OutputPath', "`"$apiReport`"") -Wait -PassThru
 Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 exited with $($api.ExitCode)"
 Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match 'Loaded 0 console assemblies') 'the console API report was not written as expected'
+# A path to bin\i386 (what SMS_ADMIN_UI_PATH holds on some consoles) is accepted and resolved to the console folder.
+New-Item -ItemType Directory -Path (Join-Path $console 'bin\i386') -Force | Out-Null
+$api = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$install\tools\Get-AZRConsoleApi.ps1`"", '-ConsoleDir', "`"$console\bin\i386`"", '-OutputPath', "`"$apiReport`"") -Wait -PassThru
+Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 given bin\i386 exited with $($api.ExitCode)"
+Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match [regex]::Escape("Console folder: $console")) 'the console API report did not resolve bin\i386 to the console folder'
+Remove-Item -LiteralPath (Join-Path $console 'bin\i386') -Force
 
 Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"") 'Upgrade over the same folder'
 

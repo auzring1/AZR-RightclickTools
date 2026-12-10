@@ -7,7 +7,8 @@
     members, plus how the console's own nodes name their view classes. Send the report file back; the node is written from it.
     Run it on a machine that has the ConfigMgr console, in Windows PowerShell 5.1 (powershell.exe). The console may be open.
 .PARAMETER ConsoleDir
-    The console folder, the one that contains bin and XmlStorage. Found from SMS_ADMIN_UI_PATH when left out.
+    The console folder, the one that contains bin and XmlStorage. A path to bin or bin\i386 is accepted too. Found from SMS_ADMIN_UI_PATH and the usual
+    install folders when left out.
 .PARAMETER OutputPath
     Where the report goes. Default: AZR-console-api.txt on the desktop.
 #>
@@ -17,12 +18,39 @@ param(
     [string]$OutputPath = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AZR-console-api.txt')
 )
 $ErrorActionPreference = 'Stop'
-if (-not $ConsoleDir) {
-    if (-not $env:SMS_ADMIN_UI_PATH) { throw 'SMS_ADMIN_UI_PATH is not set. Pass -ConsoleDir "C:\Program Files (x86)\Microsoft Endpoint Manager\AdminConsole".' }
-    $ConsoleDir = Split-Path -Parent ($env:SMS_ADMIN_UI_PATH.TrimEnd('\'))
+# The console folder is the one that holds both bin and XmlStorage. SMS_ADMIN_UI_PATH points at bin (or bin\i386), so walk up from whatever
+# was given until a folder like that is found; without a path, try the variable and then the usual install locations.
+function Find-AZRConsoleRoot([string]$Start) {
+    $dir = $Start
+    for ($i = 0; $dir -and $i -lt 4; $i++) {
+        $dir = $dir.TrimEnd('\', '/')
+        if ((Test-Path -LiteralPath (Join-Path $dir 'bin')) -and ((Test-Path -LiteralPath (Join-Path $dir 'XmlStorage')) -or (Test-Path -LiteralPath (Join-Path $dir 'bin\Microsoft.ConfigurationManagement.exe')))) { return $dir }
+        $dir = Split-Path -Parent $dir
+    }
+    $null
 }
+$tried = New-Object System.Collections.Generic.List[string]
+$candidates = @()
+if ($ConsoleDir) { $candidates += $ConsoleDir }
+else {
+    if ($env:SMS_ADMIN_UI_PATH) { $candidates += $env:SMS_ADMIN_UI_PATH }
+    foreach ($pf in $env:ProgramFiles, ${env:ProgramFiles(x86)}) {
+        if (-not $pf) { continue }
+        foreach ($product in 'Microsoft Configuration Manager', 'Microsoft Endpoint Manager') { $candidates += (Join-Path $pf "$product\AdminConsole") }
+    }
+}
+$found = $null
+foreach ($c in $candidates) {
+    $tried.Add($c)
+    if (Test-Path -LiteralPath $c) { $found = Find-AZRConsoleRoot $c }
+    if ($found) { break }
+}
+if (-not $found) {
+    throw ("The ConfigMgr console folder was not found (the one that has bin and XmlStorage in it). Tried:`n  " + ($tried -join "`n  ") + "`nRun this again with -ConsoleDir `"<path to AdminConsole>`".")
+}
+$ConsoleDir = $found
 $bin = Join-Path $ConsoleDir 'bin'
-if (-not (Test-Path -LiteralPath $bin)) { throw "No bin folder in $ConsoleDir." }
+$binFolders = @($bin) + @(Join-Path $bin 'i386' | Where-Object { Test-Path -LiteralPath $_ })   # older consoles keep some assemblies in bin\i386
 
 $out = New-Object System.Collections.Generic.List[string]
 function Add-Line([string]$Text = '') { $out.Add($Text) }
@@ -31,8 +59,10 @@ function Add-Line([string]$Text = '') { $out.Add($Text) }
 $resolver = [System.ResolveEventHandler] {
     param($sender, $e)
     $name = (New-Object System.Reflection.AssemblyName($e.Name)).Name
-    $candidate = Join-Path $bin "$name.dll"
-    if (Test-Path -LiteralPath $candidate) { return [System.Reflection.Assembly]::LoadFrom($candidate) }
+    foreach ($folder in $binFolders) {
+        $candidate = Join-Path $folder "$name.dll"
+        if (Test-Path -LiteralPath $candidate) { return [System.Reflection.Assembly]::LoadFrom($candidate) }
+    }
     $null
 }
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
@@ -54,7 +84,7 @@ function Get-LoadableTypes($asm) {
 }
 
 $assemblies = @()
-foreach ($file in Get-ChildItem -LiteralPath $bin -Filter '*.dll') {
+foreach ($file in ($binFolders | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '*.dll' })) {
     if ($file.Name -notmatch '^(AdminUI|Microsoft\.ConfigurationManagement|SmsAdminUI|Microsoft\.EnterpriseManagement)') { continue }
     try { $assemblies += [System.Reflection.Assembly]::LoadFrom($file.FullName) } catch { Add-Line "(could not load $($file.Name): $($_.Exception.Message))" }
 }
