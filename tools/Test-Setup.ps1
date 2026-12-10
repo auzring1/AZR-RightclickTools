@@ -30,6 +30,20 @@ New-Item -ItemType Directory -Path $nodeFolder -Force | Out-Null
 Set-Content -LiteralPath $nodeFile -Value '<RootNodeDescription />'
 New-Item -ItemType Directory -Path (Join-Path $console 'bin') -Force | Out-Null
 Set-Content -LiteralPath $nodeDll -Value 'not a real assembly'
+# The console's AdminUI.ViewCommon.dll, in the one shape the tile depends on: HomepageTileControlBase, a UserControl with these members.
+$fakeSource = Join-Path $work 'FakeViewCommon.cs'
+Set-Content -LiteralPath $fakeSource -Encoding ASCII -Value @'
+namespace Microsoft.ConfigurationManagement.AdminConsole.Views.Common {
+    public class HomepageTileControlBase : System.Windows.Controls.UserControl {
+        public virtual void Initialize() { }
+        public virtual void RefreshContent() { }
+        public string Title { get; set; }
+    }
+}
+'@
+$wpfDir = Join-Path ([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
+$fake = & (Join-Path ([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe') /nologo /target:library "/out:$console\bin\AdminUI.ViewCommon.dll" /reference:System.dll "/reference:$wpfDir\PresentationFramework.dll" "/reference:$wpfDir\PresentationCore.dll" "/reference:$wpfDir\WindowsBase.dll" /reference:System.Xaml.dll $fakeSource 2>&1
+Assert-That (Test-Path -LiteralPath "$console\bin\AdminUI.ViewCommon.dll") "the stand-in for the console's view assembly could not be built: $fake"
 Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", "/LOG=`"$work\setup.log`"") 'Install'
 Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the old console node was not removed by the install'
 
@@ -92,7 +106,7 @@ Assert-That ($p.ExitCode -eq 0) "the installed AZR.exe exited with $($p.ExitCode
 $apiReport = Join-Path $work 'api.txt'
 $api = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$install\tools\Get-AZRConsoleApi.ps1`"", '-ConsoleDir', "`"$console`"", '-OutputPath', "`"$apiReport`"") -Wait -PassThru
 Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 exited with $($api.ExitCode)"
-Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match 'Loaded 0 console assemblies') 'the console API report was not written as expected'
+Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match 'Loaded \d+ console assemblies') 'the console API report was not written as expected'
 # A path to bin\i386 (what SMS_ADMIN_UI_PATH holds on some consoles) is accepted and resolved to the console folder.
 New-Item -ItemType Directory -Path (Join-Path $console 'bin\i386') -Force | Out-Null
 $api = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$install\tools\Get-AZRConsoleApi.ps1`"", '-ConsoleDir', "`"$console\bin\i386`"", '-OutputPath', "`"$apiReport`"") -Wait -PassThru
@@ -100,9 +114,37 @@ Assert-That ($api.ExitCode -eq 0) "Get-AZRConsoleApi.ps1 given bin\i386 exited w
 Assert-That ((Get-Content -LiteralPath $apiReport -Raw) -match [regex]::Escape("Console folder: $console")) 'the console API report did not resolve bin\i386 to the console folder'
 Remove-Item -LiteralPath (Join-Path $console 'bin\i386') -Force
 
-# Upgrading over the same folder keeps everything working and leaves the icons in place.
-Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"") 'Upgrade over the same folder'
+# The node task: it compiles the welcome tile against the console's AdminUI.ViewCommon.dll and writes the node XML under the Assets and
+# Compliance overview node.
+Assert-That ($log -match 'Console node: not selected') 'the install without the node task did not say so'
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="consolenode"') 'Upgrade with the node'
+$log = Get-Content -LiteralPath (Join-Path $install 'install-menu.log') -Raw
+Assert-That ($log -match 'Console node: added') "the console node was not added: $log"
+Assert-That ((Test-Path -LiteralPath $nodeFile) -and (Test-Path -LiteralPath $nodeDll)) 'the console node files are missing'
+$nodeXml = [xml](Get-Content -LiteralPath $nodeFile -Raw)
+Assert-That ($nodeXml.RootNodeDescription.ViewAssemblyDescriptions.ViewAssemblyDescription.Assembly -eq 'AdminUI.HomePageView.dll') 'the node does not use the console home page view'
+Assert-That ($nodeXml.OuterXml -match 'AZR\.ConsoleNode\.WelcomeTile') 'the node does not name the welcome control'
+$buildTile = Join-Path $work 'build-tile.ps1'
+Set-Content -LiteralPath $buildTile -Encoding ASCII -Value @'
+param([string]$Dll)
+Add-Type -AssemblyName PresentationFramework
+$asm = [System.Reflection.Assembly]::LoadFrom($Dll)
+$tile = [Activator]::CreateInstance($asm.GetType('AZR.ConsoleNode.WelcomeTile', $true))
+$base = $tile.GetType().BaseType.Name
+$tile.Measure((New-Object System.Windows.Size(1000, 700)))
+Write-Output ("OK:{0} {1}" -f $base, [math]::Round($tile.DesiredSize.Height))
+'@
+$tileCheck = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -ExecutionPolicy Bypass -File $buildTile -Dll $nodeDll
+Write-Host ($tileCheck -join "`n")
+Assert-That ($LASTEXITCODE -eq 0 -and ($tileCheck | Where-Object { $_ -like 'OK:HomepageTileControlBase *' })) 'the welcome control could not be built or does not derive from the console tile base'
+Assert-That (Test-Path (Join-Path $env:ProgramData 'AZR-RightClickTools\install.txt')) 'install.txt was not written'
+# Upgrading with the task off takes the node out again.
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="!consolenode"') 'Upgrade without the node'
+Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the console node is still there after an upgrade without it'
 Assert-That (Test-Path -LiteralPath $iconDll) 'the icon assembly went missing in the upgrade'
+# And back on, so the uninstall below has something to remove.
+Invoke-Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$install`"", "/CONSOLEDIR=`"$console`"", '/TASKS="consolenode"') 'Upgrade with the node again'
+Assert-That ((Test-Path -LiteralPath $nodeFile) -and (Test-Path -LiteralPath $nodeDll)) 'the console node was not added again'
 
 $p = Start-Process -FilePath (Join-Path $install 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
 Assert-That ($p.ExitCode -eq 0) "Uninstall exited with $($p.ExitCode)"
@@ -111,5 +153,6 @@ Assert-That (-not (Get-ChildItem -Path $actions -Recurse -Filter 'AZR-RightClick
 Assert-That (Test-Path (Join-Path $actions "$otherCollection\Other.xml")) 'the uninstaller removed another extension''s file'
 Assert-That (-not (Test-Path (Join-Path $install 'App\AZR.exe'))) 'AZR.exe is left after uninstalling'
 Assert-That (-not (Test-Path -LiteralPath $iconDll)) 'AZRIcons.dll is left in the console after uninstalling'
+Assert-That (-not (Test-Path -LiteralPath $nodeFile) -and -not (Test-Path -LiteralPath $nodeDll)) 'the console node is left after uninstalling'
 Assert-That (-not (Test-Path $uninstallKey)) 'the Apps & features entry is left after uninstalling'
 Write-Host 'Setup check passed: install, upgrade and uninstall.'

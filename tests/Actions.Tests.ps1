@@ -131,6 +131,11 @@ Describe 'Action manifest (schema v2)' {
         $names = @($xml.ActionDescription.ChildNodes | ForEach-Object { $_.Name })
         $names | Should -Be @('ShowOn', 'ResourceAssembly', 'ImagesDescription', 'ActionGroups')
         $xml.ActionDescription.ResourceAssembly.Assembly | Should -Be 'AZRIcons.dll'
+        # Every action has its own icon, and so does every item in the generated menu.
+        foreach ($action in $script:AllActions) { $action.Icon | Should -Not -BeNullOrEmpty -Because "action $($action.Id) has an icon" }
+        $leaves = @($xml.SelectNodes('//ActionDescription[@Class="Executable"]'))
+        $leaves.Count | Should -BeGreaterThan 20
+        foreach ($leaf in $leaves) { $leaf.ImagesDescription.ImageResourceName | Should -Not -BeNullOrEmpty -Because "menu item $($leaf.DisplayName) has an icon" }
         $wanted = @($script:Manifest.MenuIcon) + @($script:Manifest.Groups | ForEach-Object { $_.Icon }) + @($script:AllActions | ForEach-Object { $_.Icon }) | Where-Object { $_ }
         foreach ($name in $wanted) {
             (Join-Path $script:Root "branding\icons\$name.png") | Should -Exist -Because "the manifest names the icon '$name'"

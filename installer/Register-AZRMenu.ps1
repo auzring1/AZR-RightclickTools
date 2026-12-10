@@ -11,7 +11,9 @@
 param(
     [Parameter(Mandatory)][string]$InstallDir,
     [Parameter(Mandatory)][string]$ConsoleDir,
-    [string]$LogPath
+    [string]$LogPath,
+    # Also add the experimental AZR Tools node (a welcome page) to Assets and Compliance; without it a node from an earlier setup is removed.
+    [switch]$WithNode
 )
 $ErrorActionPreference = 'Stop'
 # Get-AZRConsoleNodes.ps1 is dot-sourced below and has its own $ConsoleDir, which would replace this one, so keep a copy.
@@ -86,9 +88,21 @@ try {
     }
     catch { Write-Log "Could not write install.txt: $($_.Exception.Message)" }
 
-    # Setup 0.6.2 and 0.6.3 could add an AZR Tools node to the console tree; opening it closed the console, so it is gone for good.
-    try { & (Join-Path $tools 'Remove-AZRConsoleNode.ps1') -ConsoleDir $consoleFolder | Out-Null; Write-Log 'Console node: none (an older one is removed)' }
-    catch { Write-Log "Console node: could not remove an old one ($($_.Exception.Message))" }
+    # The node in the console tree (a compiled welcome page); only when asked for. Without it, a node from an earlier setup is taken out
+    # (setup 0.6.2 and 0.6.3 wrote one whose tile made the console close when it was opened).
+    if ($WithNode) {
+        try {
+            $nodeArgs = @{ InstallDir = $InstallDir; ConsoleDir = $consoleFolder }
+            if ($iconAssembly) { $nodeArgs.ResourceAssembly = $iconAssembly }
+            & (Join-Path $tools 'New-AZRConsoleNode.ps1') @nodeArgs | Out-Null
+            Write-Log 'Console node: added (Assets and Compliance > AZR Tools)'
+        }
+        catch { Write-Log "Console node: not added ($($_.Exception.Message))" }
+    }
+    else {
+        try { & (Join-Path $tools 'Remove-AZRConsoleNode.ps1') -ConsoleDir $consoleFolder | Out-Null; Write-Log 'Console node: not selected (an older one is removed)' }
+        catch { Write-Log "Console node: could not remove an old one ($($_.Exception.Message))" }
+    }
 
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
