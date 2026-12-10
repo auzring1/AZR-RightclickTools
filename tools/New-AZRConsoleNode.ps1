@@ -103,7 +103,8 @@ if (-not $NoCompile) {
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
         $built = Join-Path $work 'AZRNode.dll'
-        $refs = @('System.dll', 'System.Core.dll') + @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll', 'System.Xaml.dll' | ForEach-Object { Join-Path $wpf $_ })
+        # System.Xaml.dll lives next to csc.exe; the WPF assemblies are in the WPF subfolder.
+        $refs = @('System.dll', 'System.Core.dll', 'System.Xaml.dll') + @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll' | ForEach-Object { Join-Path $wpf $_ })
         $output = & $csc /nologo /target:library "/out:$built" ($refs | ForEach-Object { "/reference:$_" }) $source 2>&1
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $built)) { throw "csc.exe failed: $($output -join ' ')" }
         New-Item -ItemType Directory -Path ([System.IO.Path]::GetDirectoryName($dll)) -Force | Out-Null
