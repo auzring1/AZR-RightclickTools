@@ -141,13 +141,14 @@ Describe 'Action manifest (schema v2)' {
             (Join-Path $script:Root "branding\icons\$name.png") | Should -Exist -Because "the manifest names the icon '$name'"
         }
     }
-    It 'opens the dashboards from device and collection menus, and the user, app and DP menus have more than one item' {
+    It 'has no Dashboards submenu (the console node holds the dashboards), and the user, app and DP menus have more than one item' {
         $out = Join-Path $TestDrive 'menus'
         & (Join-Path $script:Root 'tools\Build-ConsoleExtension.ps1') -LauncherPath 'C:\L.ps1' -AppPath 'C:\AZR\AZR.exe' -OutputPath $out
         foreach ($guid in 'ed9dee86-eadd-4ac8-82a1-7234a4646e62', '3fd01cd1-9e01-461e-92cd-94866b8d1f39') {
             $xml = Get-Content -Raw (Join-Path $out "$guid\AZR-RightClickTools.xml")
-            $xml | Should -Match '--page bitlocker '
-            $xml | Should -Match '--page hardware '
+            $xml | Should -Not -Match 'DisplayName="Dashboards"'
+            $xml | Should -Not -Match '--page bitlocker '
+            $xml | Should -Match '--page action '
         }
         $count = { param($guid) ([xml](Get-Content -Raw (Join-Path $out "$guid\AZR-RightClickTools.xml"))).SelectNodes('//Executable').Count }
         (& $count 'a2560e1f-dd80-4280-8e8e-cbd9c6794ba7') | Should -BeGreaterThan 4

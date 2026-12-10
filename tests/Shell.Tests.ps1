@@ -141,9 +141,9 @@ Describe 'Remote Software Center' {
 }
 
 Describe 'Menu layout' {
-    It 'uses the Recast-style groups plus the dashboards' {
+    It 'uses the Recast-style groups (the dashboards are in the console node, not in the menu)' {
         $m = Import-PowerShellDataFile (Join-Path $script:Root 'src\Actions.psd1')
-        ($m.Groups.Name) -join '|' | Should -Be 'Client Actions|Client Tools|Console Tools|Dashboards|Security Tools|Remote Tools|User Tools|Application Tools|Distribution Point Tools|Kiosk Tools|Automation Tools'
+        ($m.Groups.Name) -join '|' | Should -Be 'Client Actions|Client Tools|Console Tools|Security Tools|Remote Tools|User Tools|Application Tools|Distribution Point Tools|Kiosk Tools|Automation Tools'
         ($m.Groups.Actions.Id) | Should -Contain 'RemoteSoftwareCenter'
     }
 }
