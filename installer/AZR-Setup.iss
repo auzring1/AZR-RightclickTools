@@ -38,9 +38,6 @@ UninstallDisplayName=AZR Tools
 CloseApplications=yes
 RestartApplications=no
 
-[Tasks]
-Name: "consolenode"; Description: "Add an AZR Tools node (welcome page) to Assets and Compliance in the console (experimental)"; Flags: unchecked
-
 [Files]
 Source: "{#PkgDir}\app\*"; DestDir: "{app}\App"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PkgDir}\src\AZR.RightClickTools\*"; DestDir: "{app}\Module\AZR.RightClickTools"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -50,7 +47,6 @@ Source: "{#PkgDir}\src\Nodes.psd1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PkgDir}\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PkgDir}\installer\Register-AZRMenu.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
 Source: "{#PkgDir}\installer\Unregister-AZRMenu.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
-Source: "{#PkgDir}\installer\ConsoleNode\*.cs"; DestDir: "{app}\installer\ConsoleNode"; Flags: ignoreversion
 Source: "{#PkgDir}\icons\*.png"; DestDir: "{app}\icons"; Flags: ignoreversion
 Source: "{#PkgDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PkgDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -136,7 +132,6 @@ begin
   SaveStringToFile(ExpandConstant('{app}\console-dir.txt'), ConsoleDir, False);
   Args := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\installer\Register-AZRMenu.ps1') +
     '" -InstallDir "' + ExpandConstant('{app}') + '" -ConsoleDir "' + ConsoleDir + '" -LogPath "' + Log + '"';
-  if WizardIsTaskSelected('consolenode') then Args := Args + ' -WithNode';
   if Exec(PowerShellExe(), Args, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
     RegistrationNote := 'The right-click menu was added to the console. Close and reopen the ConfigMgr console, then right-click a device or collection and open AZR Tools.'
   else

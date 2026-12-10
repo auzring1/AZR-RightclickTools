@@ -21,7 +21,7 @@ if (Test-Path -LiteralPath $iconDll) {
     try { Remove-Item -LiteralPath $iconDll -Force; Write-Host "Removed $iconDll." }
     catch { Write-Host "Could not remove $iconDll (the console is open?): $($_.Exception.Message)" }
 }
-# The experimental console node and the install note the welcome page reads.
-try { & (Join-Path $PSScriptRoot '..\tools\New-AZRConsoleNode.ps1') -InstallDir (Split-Path -Parent $PSScriptRoot) -ConsoleDir $ConsoleDir -Remove | Out-Null }
+# A console node from setup 0.6.2 or 0.6.3, and the install note the welcome page reads.
+try { & (Join-Path $PSScriptRoot '..\tools\Remove-AZRConsoleNode.ps1') -ConsoleDir $ConsoleDir | Out-Null }
 catch { Write-Host "Could not remove the console node: $($_.Exception.Message)" }
 Remove-Item -LiteralPath (Join-Path $env:ProgramData 'AZR-RightClickTools\install.txt') -Force -ErrorAction SilentlyContinue

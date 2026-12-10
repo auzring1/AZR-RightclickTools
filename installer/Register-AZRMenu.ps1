@@ -11,9 +11,7 @@
 param(
     [Parameter(Mandatory)][string]$InstallDir,
     [Parameter(Mandatory)][string]$ConsoleDir,
-    [string]$LogPath,
-    # Also add the experimental AZR Tools node (a welcome page) to Assets and Compliance; without it a node from an earlier setup is removed.
-    [switch]$WithNode
+    [string]$LogPath
 )
 $ErrorActionPreference = 'Stop'
 # Get-AZRConsoleNodes.ps1 is dot-sourced below and has its own $ConsoleDir, which would replace this one, so keep a copy.
@@ -88,21 +86,9 @@ try {
     }
     catch { Write-Log "Could not write install.txt: $($_.Exception.Message)" }
 
-    # The experimental node in the console tree (a compiled welcome page); only when asked for.
-    $nodeScript = Join-Path $tools 'New-AZRConsoleNode.ps1'
-    if ($WithNode) {
-        try {
-            $nodeArgs = @{ InstallDir = $InstallDir; ConsoleDir = $consoleFolder }
-            if ($iconAssembly) { $nodeArgs.ResourceAssembly = $iconAssembly }
-            & $nodeScript @nodeArgs | Out-Null
-            Write-Log 'Console node: added (Assets and Compliance > AZR Tools)'
-        }
-        catch { Write-Log "Console node: not added ($($_.Exception.Message))" }
-    }
-    else {
-        try { & $nodeScript -InstallDir $InstallDir -ConsoleDir $consoleFolder -Remove | Out-Null; Write-Log 'Console node: not selected' }
-        catch { Write-Log "Console node: could not remove an old one ($($_.Exception.Message))" }
-    }
+    # Setup 0.6.2 and 0.6.3 could add an AZR Tools node to the console tree; opening it closed the console, so it is gone for good.
+    try { & (Join-Path $tools 'Remove-AZRConsoleNode.ps1') -ConsoleDir $consoleFolder | Out-Null; Write-Log 'Console node: none (an older one is removed)' }
+    catch { Write-Log "Console node: could not remove an old one ($($_.Exception.Message))" }
 
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {
