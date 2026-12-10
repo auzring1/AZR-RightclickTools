@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Writes a report of the ConfigMgr console's own view classes, so an AZR Tools node (a welcome page in the console tree) can be written against them.
+    Writes a report of the ConfigMgr console's own view classes and of how other tools' nodes get their page, so an AZR Tools node (a welcome page in the console tree) can be written against them.
 .DESCRIPTION
     A custom node in the console tree is a small .NET assembly that derives from the console's view classes. Those classes are not published as a
     package, so this script reads them from your installed console (Reflection only, nothing is changed) and lists their namespaces, base types and
@@ -106,6 +106,7 @@ foreach ($asm in $assemblies) {
     }
 }
 
+$script:showPrivate = $false
 function Write-TypeReport($t) {
     Add-Line
     $kind = if ($t.IsInterface) { 'interface' } elseif ($t.IsAbstract) { 'abstract class' } else { 'class' }
@@ -117,14 +118,14 @@ function Write-TypeReport($t) {
         foreach ($m in $t.GetMembers($flags)) {
             if ($m.MemberType -eq 'Constructor') { continue }
             if ($m -is [System.Reflection.MethodBase]) {
-                if (-not ($m.IsPublic -or $m.IsFamily -or $m.IsFamilyOrAssembly)) { continue }
+                if (-not ($m.IsPublic -or $m.IsFamily -or $m.IsFamilyOrAssembly -or $script:showPrivate)) { continue }
                 if ($m.IsSpecialName) { continue }
-                $mods = (@($(if ($m.IsAbstract) { 'abstract' }), $(if ($m.IsVirtual -and -not $m.IsAbstract) { 'virtual' }), $(if ($m.IsFamily) { 'protected' } else { 'public' }), $(if ($m.IsStatic) { 'static' })) | Where-Object { $_ }) -join ' '
+                $mods = (@($(if ($m.IsAbstract) { 'abstract' }), $(if ($m.IsVirtual -and -not $m.IsAbstract) { 'virtual' }), $(if ($m.IsFamily) { 'protected' } elseif ($m.IsPublic) { 'public' } else { 'private' }), $(if ($m.IsStatic) { 'static' })) | Where-Object { $_ }) -join ' '
                 Add-Line "  $mods $($m.ReturnType.Name) $($m.Name)($(($m.GetParameters() | ForEach-Object { $_.ParameterType.Name + ' ' + $_.Name }) -join ', '))"
             }
             elseif ($m -is [System.Reflection.PropertyInfo]) { Add-Line "  property $($m.PropertyType.FullName) $($m.Name) { $(if ($m.CanRead) { 'get; ' })$(if ($m.CanWrite) { 'set; ' })}" }
             elseif ($m -is [System.Reflection.EventInfo]) { Add-Line "  event $($m.EventHandlerType.Name) $($m.Name)" }
-            elseif ($m -is [System.Reflection.FieldInfo] -and ($m.IsPublic -or $m.IsFamily)) { Add-Line "  field $($m.FieldType.Name) $($m.Name)" }
+            elseif ($m -is [System.Reflection.FieldInfo] -and ($m.IsPublic -or $m.IsFamily -or $script:showPrivate)) { Add-Line "  field $($m.FieldType.Name) $($m.Name)" }
         }
     }
     catch { Add-Line "  (members not readable: $($_.Exception.Message))" }
@@ -231,6 +232,91 @@ if (Test-Path -LiteralPath $ours) {
     }
 }
 else { Add-Line '(no extension nodes installed)' }
+
+
+# Round three: the node of another tool (for example the one that has a welcome page) is only a few names in its XML, so look at everything that
+# could carry the rest: the other extension folders, non-Microsoft assemblies in bin, and the console's own page and tile classes in full.
+Add-Line
+Add-Line '=== Everything under XmlStorage\Extensions (other than the menu files, which are only counted) ==='
+$extRoot = Join-Path $ConsoleDir 'XmlStorage\Extensions'
+if (Test-Path -LiteralPath $extRoot) {
+    foreach ($d in Get-ChildItem -LiteralPath $extRoot -Directory) {
+        $files = @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -ErrorAction SilentlyContinue)
+        if ($d.Name -eq 'Actions') { Add-Line "$($d.Name): $($files.Count) file(s) in $(@(Get-ChildItem -LiteralPath $d.FullName -Directory).Count) folder(s)"; continue }
+        Add-Line "$($d.Name): $($files.Count) file(s)"
+        foreach ($f in ($files | Select-Object -First 60)) { Add-Line "    $($f.FullName.Substring($extRoot.Length)) ($($f.Length) bytes)" }
+    }
+    foreach ($f in Get-ChildItem -LiteralPath $extRoot -File) { Add-Line "$($f.Name) ($($f.Length) bytes)" }
+}
+else { Add-Line '(no Extensions folder)' }
+
+Add-Line
+Add-Line '=== Extension node XML with attribute and element values (first 300 lines; values cut at 160 characters) ==='
+$script:valueLines = 0
+function Add-ValueOutline($el, [int]$depth) {
+    if ($script:valueLines -ge 300) { return }
+    $script:valueLines++
+    $attrs = @($el.Attributes | Where-Object { $_.Name -notlike 'xmlns*' } | ForEach-Object { $v = $_.Value; if ($v.Length -gt 160) { $v = $v.Substring(0, 160) + '...' }; $_.Name + '="' + $v + '"' }) -join ' '
+    $children = @($el.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] })
+    $text = ''
+    if (-not $children) { $text = $el.InnerText.Trim(); if ($text.Length -gt 160) { $text = $text.Substring(0, 160) + '...' }; if ($text) { $text = ' = ' + $text } }
+    Add-Line ((' ' * ($depth * 2)) + $el.Name + $(if ($attrs) { " [$attrs]" }) + $text)
+    foreach ($child in $children) { Add-ValueOutline $child ($depth + 1) }
+}
+if (Test-Path -LiteralPath (Join-Path $extRoot 'Nodes')) {
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $extRoot 'Nodes') -Recurse -File -Filter '*.xml') {
+        if ($f.Name -like 'AZR*') { continue }
+        Add-Line "-- $($f.FullName.Substring($ConsoleDir.Length))"
+        try { Add-ValueOutline ([xml](Get-Content -LiteralPath $f.FullName -Raw)).DocumentElement 1 } catch { Add-Line "   (not readable as XML: $($_.Exception.Message))" }
+    }
+}
+
+Add-Line
+Add-Line '=== Assemblies in bin that are not Microsoft''s (name, company, version) ==='
+$thirdParty = 0
+foreach ($f in @($binFolders | ForEach-Object { Get-ChildItem -LiteralPath $_ -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.dll', '.exe' } })) {
+    $company = $f.VersionInfo.CompanyName
+    if ($company -and $company -match 'Microsoft') { continue }
+    if ($f.Name -match '^(AdminUI|Microsoft)\.') { continue }
+    $thirdParty++
+    if ($thirdParty -le 60) { Add-Line "$($f.Name)  [$company]  $($f.VersionInfo.FileVersion)" }
+}
+if (-not $thirdParty) { Add-Line '(none)' }
+
+Add-Line
+Add-Line '=== The console''s page and tile classes in full, private members too ==='
+$script:showPrivate = $true
+$pageTypes = @{}
+foreach ($asm in $assemblies) {
+    if ($asm.GetName().Name -notmatch 'HomePageView|ViewCommon|AIHomePage|Lifecycle') { continue }
+    foreach ($t in (Get-LoadableTypes $asm)) {
+        if ($t.FullName -match 'HomePageView\.(OverviewPageControl|ViewDescription|HomePageConfigurationData|TileDescription|Tile\w*|\w*Tile)$|AiHomepage\.\w*Tile$|Lifecycle\.LifecycleHomePage$') { $pageTypes[$t.FullName] = $t }
+    }
+}
+foreach ($t in ($pageTypes.Values | Sort-Object FullName | Select-Object -First 14)) { Write-TypeReport $t }
+if ($pageTypes.Count -eq 0) { Add-Line '(none loadable)' }
+$script:showPrivate = $false
+
+Add-Line
+Add-Line '=== Tile controls named in the console''s own node XML, with ancestors ==='
+$tileSeen = @{}
+foreach ($f in Get-ChildItem -LiteralPath $nodeXml -Recurse -Filter '*.xml' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\Extensions\\' }) {
+    try { $xml = [xml](Get-Content -LiteralPath $f.FullName -Raw) } catch { continue }
+    foreach ($tc in $xml.SelectNodes('//TileControlAssembly')) {
+        $key = "$($tc.Assembly)|$($tc.Type)"
+        if ($tileSeen.ContainsKey($key) -or $tileSeen.Count -ge 4) { continue }
+        $tileSeen[$key] = $true
+        Add-Line "-- $($f.Name): $key"
+        $asmFile = [System.IO.Path]::GetFileNameWithoutExtension($tc.Assembly).ToLowerInvariant()
+        try {
+            $t = [System.Reflection.Assembly]::LoadFrom($dllIndex[$asmFile]).GetType($tc.Type, $true)
+            $cur = $t
+            while ($cur -and $cur.FullName -notmatch '^System\.(Object|Windows\.(Controls\.UserControl|Controls\.ContentControl|FrameworkElement))') { Write-TypeReport $cur; try { $cur = $cur.BaseType } catch { $cur = $null } }
+        }
+        catch { Add-Line "   (type not loadable: $($_.Exception.Message))" }
+    }
+}
+if ($tileSeen.Count -eq 0) { Add-Line '(none found)' }
 
 [System.IO.File]::WriteAllLines($OutputPath, $out, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Report written to $OutputPath ($($out.Count) lines). Send that file back."

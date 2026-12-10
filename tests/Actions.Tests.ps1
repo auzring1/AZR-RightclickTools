@@ -127,9 +127,10 @@ Describe 'Action manifest (schema v2)' {
         $groups = @($xml.ActionDescription.ActionGroups.ActionDescription)
         $groups.Count | Should -BeGreaterThan 3
         foreach ($g in $groups) { $g.ImagesDescription.ImageResourceName | Should -Not -BeNullOrEmpty -Because "group $($g.DisplayName) has an icon" }
-        # An ImagesDescription comes right after ShowOn, before the groups or the Executable.
+        # The action's own ResourceAssembly and its ImagesDescription come right after ShowOn, before the groups or the Executable.
         $names = @($xml.ActionDescription.ChildNodes | ForEach-Object { $_.Name })
-        $names | Should -Be @('ShowOn', 'ImagesDescription', 'ActionGroups')
+        $names | Should -Be @('ShowOn', 'ResourceAssembly', 'ImagesDescription', 'ActionGroups')
+        $xml.ActionDescription.ResourceAssembly.Assembly | Should -Be 'AZRIcons.dll'
         $wanted = @($script:Manifest.MenuIcon) + @($script:Manifest.Groups | ForEach-Object { $_.Icon }) + @($script:AllActions | ForEach-Object { $_.Icon }) | Where-Object { $_ }
         foreach ($name in $wanted) {
             (Join-Path $script:Root "branding\icons\$name.png") | Should -Exist -Because "the manifest names the icon '$name'"

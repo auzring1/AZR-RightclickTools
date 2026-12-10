@@ -40,7 +40,13 @@ $IconResourceType = 'AZRIcons.Resources.resources'
 
 function Get-AZRIconXml([string]$Indent, [string]$Name, [string]$Assembly) {
     if (-not $Assembly -or -not $Name) { return @() }
+    # The action names the resource assembly itself, before the image, the way an extension that is known to show its icons does it
+    # (Microsoft's own examples do too); without it the console may skip the image.
     @(
+        "$Indent<ResourceAssembly>",
+        "$Indent  <Assembly>$(ConvertTo-AZRXmlText $Assembly)</Assembly>",
+        "$Indent  <Type>$IconResourceType</Type>",
+        "$Indent</ResourceAssembly>",
         "$Indent<ImagesDescription>",
         "$Indent  <ResourceAssembly>",
         "$Indent    <Assembly>$(ConvertTo-AZRXmlText $Assembly)</Assembly>",
