@@ -38,6 +38,9 @@ try {
             $writer.AddResource([System.IO.Path]::GetFileNameWithoutExtension($png.Name), $bitmap)
             $image.Dispose(); $stream.Dispose()
         }
+        # Text the console nodes refer to by name (see New-AZRConsoleNode.ps1).
+        $strings = @{ NodeName = 'AZR Tools'; NodeDescription = 'AZR Tools welcome page, dashboards and settings'; WelcomeTitle = 'AZR Tools' }
+        foreach ($key in $strings.Keys) { $writer.AddResource($key, [string]$strings[$key]) }
         $writer.Generate()
     }
     finally { $writer.Dispose() }
@@ -61,6 +64,7 @@ namespace AZRIcons { internal static class Marker { } }
         $name = [System.IO.Path]::GetFileNameWithoutExtension($png.Name)
         if ($manager.GetObject($name) -isnot [System.Drawing.Bitmap]) { throw "The icon '$name' did not read back as a bitmap." }
     }
+    if ($manager.GetString('NodeName') -ne 'AZR Tools') { throw 'The node name string did not read back.' }
     New-Item -ItemType Directory -Path (Split-Path -Parent $OutputPath) -Force | Out-Null
     Copy-Item -LiteralPath $built -Destination $OutputPath -Force
     $pngs.Count

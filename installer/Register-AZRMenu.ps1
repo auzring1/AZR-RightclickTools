@@ -11,7 +11,9 @@
 param(
     [Parameter(Mandatory)][string]$InstallDir,
     [Parameter(Mandatory)][string]$ConsoleDir,
-    [string]$LogPath
+    [string]$LogPath,
+    # Also add the experimental AZR Tools node (a welcome page) to Assets and Compliance; without it a node from an earlier setup is removed.
+    [switch]$WithNode
 )
 $ErrorActionPreference = 'Stop'
 # Get-AZRConsoleNodes.ps1 is dot-sourced below and has its own $ConsoleDir, which would replace this one, so keep a copy.
@@ -76,6 +78,31 @@ try {
         Write-Log "Icons: $iconDll ($count icons)"
     }
     catch { Write-Log "Icons: none, the menu is written without them ($($_.Exception.Message))" }
+
+    # What the welcome page and the other tools read about this installation.
+    try {
+        $dataDir = Join-Path $env:ProgramData 'AZR-RightClickTools'
+        New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
+        $version = try { (Get-Item -LiteralPath $appExe).VersionInfo.ProductVersion } catch { '' }
+        Set-Content -LiteralPath (Join-Path $dataDir 'install.txt') -Encoding UTF8 -Value @("InstallDir=$InstallDir", "ConsoleDir=$consoleFolder", "Version=$version")
+    }
+    catch { Write-Log "Could not write install.txt: $($_.Exception.Message)" }
+
+    # The experimental node in the console tree (a compiled welcome page); only when asked for.
+    $nodeScript = Join-Path $tools 'New-AZRConsoleNode.ps1'
+    if ($WithNode) {
+        try {
+            $nodeArgs = @{ InstallDir = $InstallDir; ConsoleDir = $consoleFolder }
+            if ($iconAssembly) { $nodeArgs.ResourceAssembly = $iconAssembly }
+            & $nodeScript @nodeArgs | Out-Null
+            Write-Log 'Console node: added (Assets and Compliance > AZR Tools)'
+        }
+        catch { Write-Log "Console node: not added ($($_.Exception.Message))" }
+    }
+    else {
+        try { & $nodeScript -InstallDir $InstallDir -ConsoleDir $consoleFolder -Remove | Out-Null; Write-Log 'Console node: not selected' }
+        catch { Write-Log "Console node: could not remove an old one ($($_.Exception.Message))" }
+    }
 
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('azr-' + [guid]::NewGuid())
     try {

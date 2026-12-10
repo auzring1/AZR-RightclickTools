@@ -58,7 +58,8 @@ function Add-Line([string]$Text = '') { $out.Add($Text) }
 # Let the console's assemblies find each other: an index of every dll under the console folder (bin first), looked up by assembly name.
 $dllIndex = @{}
 foreach ($folder in (@($binFolders) + @(Get-ChildItem -LiteralPath $ConsoleDir -Directory -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }))) {
-    foreach ($f in Get-ChildItem -LiteralPath $folder -Filter '*.dll' -File -ErrorAction SilentlyContinue) {
+    # The console's main assembly, Microsoft.ConfigurationManagement, is an .exe, so index those too.
+    foreach ($f in @(Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.dll', '.exe' })) {
         $key = [System.IO.Path]::GetFileNameWithoutExtension($f.Name).ToLowerInvariant()
         if (-not $dllIndex.ContainsKey($key)) { $dllIndex[$key] = $f.FullName }
     }
